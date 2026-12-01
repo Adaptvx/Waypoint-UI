@@ -17,10 +17,10 @@ local UIDEF = {
 }
 
 do --Scroll Bar
-    local ScrollBarMixin = CreateFromMixins(UICSharedMixin.ScrollBarMixin)
+    local ScrollBarMixin = CreateFromMixins(UICSharedMixin.SliderButtonMixin)
 
     function ScrollBarMixin:OnLoad()
-        self:InitScrollBar()
+        self:InitSliderButton(true)
 
         self.HitRect:AddOnEnter(function() self:OnEnter() end)
         self.HitRect:AddOnLeave(function() self:OnLeave() end)

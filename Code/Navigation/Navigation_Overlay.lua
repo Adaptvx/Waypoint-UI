@@ -42,8 +42,10 @@ do --WUINavigationOverlayFrame
         self.overlayFadeId = 0
 
         self:EnableMouse(true)
+        self:SetAttribute("useOnKeyDown", false)
         self:RegisterMouseEvents()
-        SharedUtil:InitializeBoundsForFrame(self, "navigationOverlayFrameBounds", self.TitleFrame)
+        SharedUtil:InitializeBoundsForFrame(self, "navigationOverlayFrameBounds", self, self.TitleFrame)
+        self:HookScript("OnDragStart", self.OnDragStart)
         self:HookButtonStateChange(self.UpdateAnimation)
         self:HookMouseEnter(self.ShowTooltip)
         self:HookMouseLeave(self.HideTooltip)
@@ -52,6 +54,11 @@ do --WUINavigationOverlayFrame
 
         self:SetAlpha(0)
         self:Hide()
+    end
+
+    function NavigationOverlayFrameMixin:OnDragStart()
+        self:SetPushed(false)
+        self:UpdateButtonState()
     end
 
     function NavigationOverlayFrameMixin:GetDefaultPosition()
@@ -277,8 +284,8 @@ do --WUINavigationOverlayFrame
         :parent(UIParent)
         :frameStrata(UIKit.Enum.FrameStrata.Medium)
         :clampedToScreen(true)
-        :enableMouse(true)
-        :registerForClicks("LeftButtonDown", "LeftButtonUp")
+        :registerForDrag(true)
+        :registerForClicks("LeftButtonUp")
         :_Render()
 
     frame.Container = UIKit.GetElementById("Container", id)

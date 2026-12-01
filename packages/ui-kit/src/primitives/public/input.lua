@@ -3,15 +3,10 @@ local UIKit_Primitives_Frame = env.modules:Import("packages\\ui-kit\\primitives\
 local UIKit_Primitives_Input = env.modules:New("packages\\ui-kit\\primitives\\input")
 
 local Mixin = Mixin
-local CreateFrame = CreateFrame
-local getmetatable = getmetatable
 local select = select
 local assert = assert
 local hooksecurefunc = hooksecurefunc
 
-
-local dummy = CreateFrame("EditBox"); dummy:Hide()
-local Method_SetFont = getmetatable(dummy).__index.SetFont
 
 local InputMixin = {}
 
@@ -71,22 +66,16 @@ function InputMixin:SetCaretOffsetX(offset)
     self.__caretOffsetX = offset
 end
 
-function InputMixin:SetFont(path)
-    if not path then return end
-    local _, size, flags = self:GetFont()
-    Method_SetFont(self, path, size, flags)
-end
-
 function InputMixin:SetFontSize(size)
     if not size then return end
     local path, _, flags = self:GetFont()
-    Method_SetFont(self, path, size, flags)
+    self:SetFont(path, size, flags)
 end
 
 function InputMixin:SetFontFlags(flags)
     if not flags then return end
     local path, size = self:GetFont()
-    Method_SetFont(self, path, size, flags)
+    self:SetFont(path, size, flags)
 end
 
 function InputMixin:ShowPlaceholder()

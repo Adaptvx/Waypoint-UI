@@ -359,12 +359,22 @@ do --Map Pin Template
         MapPinFrame:SuppressNextWorldMapCtrlClick()
     end
 
+    function MapPinFrameMixin:OnClick(button)
+        if button == "RightButton" then
+            self:HandleClick(button)
+            return
+        end
+
+        UICSharedMixin.ButtonMixin.OnClick(self, button)
+    end
+
     function MapPinFrameMixin:HandleClick(button)
-        if button ~= "LeftButton" then return end
-        if self.displayLayer == MapPinFrame_Preload.Enum.DisplayLayer.Minimap and not IsControlKeyDown() then return end
+        local rightClickToClear = button == "RightButton" and DBGlobal and DBGlobal:GetVariable("RightClickToClear")
+        if button ~= "LeftButton" and not rightClickToClear then return end
+        if self.displayLayer == MapPinFrame_Preload.Enum.DisplayLayer.Minimap and not rightClickToClear and not IsControlKeyDown() then return end
 
         if self.isUserNavigation then
-            if IsModifiedClick("CHATLINK") then
+            if not rightClickToClear and IsModifiedClick("CHATLINK") then
                 local hyperlink = GetUserWaypointHyperlink()
                 if hyperlink then
                     ChatFrameUtil.InsertLink(hyperlink)
@@ -373,7 +383,7 @@ do --Map Pin Template
                 return
             end
 
-            if IsControlKeyDown() then
+            if rightClickToClear or IsControlKeyDown() then
                 self:HideTooltip()
                 ClearUserNavigationPin()
                 if IsPathfindingEnabled() then
@@ -397,11 +407,11 @@ do --Map Pin Template
         if self.isPathStepWaypoint then
             self:HideTooltip()
             Navigation_DataProvider:AbortPathfindingFromPathStepWaypoint()
-            PlaySound(IsControlKeyDown() and SOUNDKIT.UI_MAP_WAYPOINT_REMOVE or SOUNDKIT.UI_MAP_WAYPOINT_SUPER_TRACK_OFF)
+            PlaySound((rightClickToClear or IsControlKeyDown()) and SOUNDKIT.UI_MAP_WAYPOINT_REMOVE or SOUNDKIT.UI_MAP_WAYPOINT_SUPER_TRACK_OFF)
             return
         end
 
-        if IsModifiedClick("CHATLINK") and self.pinID then
+        if not rightClickToClear and IsModifiedClick("CHATLINK") and self.pinID then
             local userNavigation = MapPin.NewUserNavigationFromPin(self.pinID, true)
             local hyperlink = userNavigation and GetUserWaypointHyperlink()
             if hyperlink then
@@ -411,7 +421,7 @@ do --Map Pin Template
             return
         end
 
-        if IsControlKeyDown() then
+        if rightClickToClear or IsControlKeyDown() then
             self:HideTooltip()
             MapPin.ClearPin(self.pinID)
             PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_REMOVE)
@@ -612,7 +622,8 @@ do --Map Pin Template
         if not isMinimap then
             GameTooltip_AddNormalLine(GameTooltip, MAP_PIN_SHARING_TOOLTIP)
         end
-        GameTooltip_AddColoredLine(GameTooltip, MAP_PIN_REMOVE, GREEN_FONT_COLOR)
+        local removeHint = DBGlobal and DBGlobal:GetVariable("RightClickToClear") and L["MAP_PIN_REMOVE_WITH_RIGHT_CLICK"] or MAP_PIN_REMOVE
+        GameTooltip_AddColoredLine(GameTooltip, removeHint, GREEN_FONT_COLOR)
 
         GameTooltip:Show()
     end

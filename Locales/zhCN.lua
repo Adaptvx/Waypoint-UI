@@ -1,7 +1,6 @@
 -- ♡ Contributors: huchang47
 -- 简体中文完整汉化：骑人知福-正直
 
-
 if GetLocale() ~= "zhCN" then return end
 
 local env = select(2, ...)
@@ -11,6 +10,7 @@ L["PASTE"] = "粘贴"
 L["REPLACE"] = "替换"
 L["CANCEL"] = "取消"
 L["WAY_PASTE_PROMPT"] = "输入 /way 命令"
+L["WAY_NAME_PLACEHOLDER"] = "<name>"
 
 -- Font
 L["FONT_GAME_DEFAULT"] = "游戏默认字体"
@@ -31,6 +31,10 @@ L["MAPZEROTH"] = "Mapzeroth"
 -- Waypoint System
 L["WAYPOINTSYSTEM_PINPOINT_QUEST_COMPLETE"] = "可交任务"
 L["WAYPOINTSYSTEM_COORDINATE_FORMAT"] = "%0.1f, %0.1f"
+L["WAYPOINTSYSTEM_DISTANCE_FORMAT_YARDS"] = "%s yds"
+L["WAYPOINTSYSTEM_DISTANCE_FORMAT_METERS"] = "%d m"
+L["WAYPOINTSYSTEM_DISTANCE_FORMAT_KILOMETERS"] = "%0.2f km"
+L["MAP_PIN_REMOVE_WITH_RIGHT_CLICK"] = "<Ctrl click or right click to remove pin>"
 
 -- Config
 L["CONFIG_GENERAL"] = "通用"
@@ -147,6 +151,7 @@ L["CONFIG_APPEARANCE_COLOR_CUSTOMCOLOR_OTHER"] = "其他"
 L["CONFIG_AUDIO"] = "音效"
 L["CONFIG_AUDIO_GENERAL"] = "通用"
 L["CONFIG_AUDIO_GENERAL_ENABLEGLOBALAUDIO"] = "启用音效"
+L["CONFIG_AUDIO_GENERAL_WAYPOINTSOUNDVOLUME"] = "Waypoint Sound Volume"
 L["CONFIG_AUDIO_CUSTOMSOUNDID"] = "播放此 ID 的音效"
 L["CONFIG_AUDIO_CUSTOMSOUNDID_PLACEHOLDER"] = "此音效已静音"
 L["CONFIG_AUDIO_PROXIMITY"] = "接近提示"
@@ -179,6 +184,11 @@ L["CONFIG_EXTENSIONS_RESTEDXPSUPPORT_ENABLE"] = "追踪 RestedXP 路径点"
 L["CONFIG_EXTENSIONS_RESTEDXPSUPPORT_ENABLE_DESCRIPTION"] = "追踪 RestedXP 箭头当前指向的目的地。需要启用 RestedXP 的箭头。"
 L["CONFIG_EXTENSIONS_RESTEDXPSUPPORT_AUTOREPLACEWAYPOINT"] = "自动替换路径点"
 L["CONFIG_EXTENSIONS_RESTEDXPSUPPORT_AUTOREPLACEWAYPOINT_DESCRIPTION"] = "自动用传入的 RestedXP 路径点替换当前激活的路径点。"
+L["CONFIG_EXTENSIONS_ZYGORSUPPORT"] = "Zygor Guides"
+L["CONFIG_EXTENSIONS_ZYGORSUPPORT_ENABLE"] = "Track Zygor Waypoints"
+L["CONFIG_EXTENSIONS_ZYGORSUPPORT_ENABLE_DESCRIPTION"] = "Tracks Zygor's active arrow destination. Requires Zygor's arrow to be enabled."
+L["CONFIG_EXTENSIONS_ZYGORSUPPORT_AUTOREPLACEWAYPOINT"] = "Auto-Replace Waypoint"
+L["CONFIG_EXTENSIONS_ZYGORSUPPORT_AUTOREPLACEWAYPOINT_DESCRIPTION"] = "Automatically replaces the active waypoint with the incoming Zygor waypoint."
 L["CONFIG_EXTENSIONS_DUGISSUPPORT"] = "Dugi Questing Essential"
 L["CONFIG_EXTENSIONS_DUGISSUPPORT_ENABLE"] = "追踪 Dugi 路径点"
 L["CONFIG_EXTENSIONS_DUGISSUPPORT_ENABLE_DESCRIPTION"] = "启用 Dugi Questing Essential 路径点追踪。"
@@ -248,5 +258,6 @@ L["DUGI_WAYPOINT_DEFAULT_NAME"] = "Dugi 路径点"
 L["TOMTOM_REPLACEPROMPT"] = "你确定使用TomTom箭头插件的路径点\"%s\"替换当前路径点吗？"
 L["MAPZEROTH_REPLACEPROMPT"] = "你确定使用Mapzeroth的步骤\"%s\"替换当前路径点吗？"
 L["RESTEDXP_REPLACEPROMPT"] = "你确定使用RestedXP插件的路径点\"%s\"替换当前路径点吗？"
+L["ZYGOR_REPLACEPROMPT"] = "Do you want to replace your current waypoint with the Zygor waypoint \"%s\"?"
 L["DUGISGUIDEVIEWERZ_REPLACEPROMPT"] = "你确定使用Dugi任务插件的路径点\"%s\"替换当前路径点吗？"
 L["APR_REPLACEPROMPT"] = "你确定使用APR插件的路径点\"%s\"替换当前路径点吗？"

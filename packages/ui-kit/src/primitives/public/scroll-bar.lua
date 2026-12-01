@@ -172,12 +172,17 @@ local function OnThumbDragUpdate(self)
     end
 end
 
+local function IsScrollBarEnabled(self)
+    if self.isEnabled ~= nil then return self.isEnabled end
+    return self:IsEnabled()
+end
+
 function ScrollBarMixin:UpdateThumbDrag()
-    if self:IsEnabled() then OnThumbDragUpdate(self) end
+    if IsScrollBarEnabled(self) then OnThumbDragUpdate(self) end
 end
 
 function ScrollBarMixin:OnThumbMouseDown(button)
-    if not self:IsEnabled() or button ~= "LeftButton" then return end
+    if not IsScrollBarEnabled(self) or button ~= "LeftButton" then return end
 
     local thumbAnchor = self.__ThumbAnchor
     local isVertical = self.__isVertical
@@ -208,7 +213,7 @@ function ScrollBarMixin:OnThumbMouseDown(button)
 end
 
 function ScrollBarMixin:OnThumbMouseUp(button)
-    if not self:IsEnabled() or button ~= "LeftButton" then return end
+    if not IsScrollBarEnabled(self) or button ~= "LeftButton" then return end
 
     self:SetScript("OnUpdate", nil)
     self.__thumbDragTravel = nil

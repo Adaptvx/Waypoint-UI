@@ -16,7 +16,7 @@ function UIKit_Renderer_Processor.SizeFit(frame)
 end
 
 function UIKit_Renderer_Processor.SizeStatic(frame)
-    local parent = frame:GetParent() or UIParent
+    local parent = UIKit_Utils:GetLayoutParent(frame) or UIParent
 
     local width = frame.uk_prop_width
     if width and frame.__layoutNaturalWidth == nil then
@@ -50,7 +50,7 @@ function UIKit_Renderer_Processor.Anchor(frame)
 end
 
 function UIKit_Renderer_Processor.PositionOffset(frame)
-    local parent = frame:GetParent() or UIParent
+    local parent = UIKit_Utils:GetLayoutParent(frame) or UIParent
 
     local xProp = frame.uk_prop_x
     local yProp = frame.uk_prop_y

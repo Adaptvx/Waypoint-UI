@@ -1,6 +1,8 @@
 local env   = select(2, ...)
 local Sound = env.modules:New("packages\\sound")
 
+local PlaySoundWithOptions = C_Sound.PlaySoundWithOptions
+
 local layers = {}
 
 local function InitLayer(layer)
@@ -18,10 +20,20 @@ function Sound.PlaySoundFile(layer, filePath, force)
     PlaySoundFile(filePath, "SFX")
 end
 
-function Sound.PlaySound(layer, soundID, force)
-    if not tonumber(soundID) then return end
+function Sound.PlaySound(layer, soundID, force, volume)
+    soundID = tonumber(soundID)
+    if not soundID or volume == 0 then return end
     if not force and IsLayerEnabled(layer) == false then return end
-    PlaySound(soundID, "SFX")
+
+    if volume and volume < 1 then
+        PlaySoundWithOptions({
+            soundKitID     = soundID,
+            uiSoundSubType = "SFX",
+            volumeOverride = volume
+        })
+    else
+        PlaySound(soundID, "SFX")
+    end
 end
 
 function Sound.PlaySoundWithFileMap(layer, soundID, map, force)

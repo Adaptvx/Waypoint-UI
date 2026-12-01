@@ -317,13 +317,9 @@ end
 
 local LazyScrollContainerContentMixin = {}
 
-function LazyScrollContainerContentMixin:GetParent()
-    return self.__parentRef
-end
-
 function LazyScrollContainerContentMixin:CustomFitContent()
     local shouldFitWidth, shouldFitHeight = self:GetFitContent()
-    local parent = self:GetParent()
+    local parent = self.uk_layoutParent
 
     if shouldFitHeight and parent.__isVertical then
         self:SetHeight(parent:GetPoolingContentHeight())
@@ -352,7 +348,7 @@ function UIKit_Primitives_LazyScrollContainer.New(name, parent)
 
     local contentFrame = UIKit_Primitives_Frame.New("Frame", "$parent.ContentFrame", scrollFrame)
     contentFrame.uk_type = "LazyScrollContainerContent"
-    contentFrame.__parentRef = frame
+    contentFrame.uk_layoutParent = frame
     Mixin(contentFrame, LazyScrollContainerContentMixin)
     scrollFrame:SetScrollChild(contentFrame)
 

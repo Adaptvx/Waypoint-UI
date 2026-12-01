@@ -6,6 +6,7 @@ local UIKit_UI_Scanner = env.modules:New("packages\\ui-kit\\ui\\scanner")
 
 local UpdateMode_None = UIKit_Enum.UpdateMode.None
 local UpdateMode_All = UIKit_Enum.UpdateMode.All
+local UpdateMode_UserUpdate = UIKit_Enum.UpdateMode.UserUpdate
 local UpdateMode_ExcludeVisibilityChanged = UIKit_Enum.UpdateMode.ExcludeVisibilityChanged
 local UpdateMode_ChildrenVisibilityChanged = UIKit_Enum.UpdateMode.ChildrenVisibilityChanged
 
@@ -105,6 +106,12 @@ end
 
 function UIKit_UI_Scanner.ScanFrameFromEvent(frame)
     if frame.uk_flag_updateMode == UpdateMode_All then
+        UIKit_UI_Scanner.ScanFrame(frame)
+    end
+end
+
+function UIKit_UI_Scanner.ScanFrameFromUserUpdate(frame)
+    if frame.uk_flag_updateMode == UpdateMode_UserUpdate then
         UIKit_UI_Scanner.ScanFrame(frame)
     end
 end

@@ -110,7 +110,7 @@ do -- Range
     local HEIGHT = UIKit.Define.Percentage{ value = 100 }
     local TRACK_SIZE = UIKit.Define.Fill{ delta = 6 }
 
-    local RangeSliderMixin = CreateFromMixins(UICSharedMixin.RangeMixin)
+    local RangeSliderMixin = CreateFromMixins(UICSharedMixin.SliderButtonMixin)
 
     local function OnEnableChange(self, isEnabled)
         self.parent.ForwardButton:SetEnabled(isEnabled)
@@ -120,7 +120,7 @@ do -- Range
     end
 
     function RangeSliderMixin:OnLoad(parent)
-        self:InitRange()
+        self:InitSliderButton(self:IsEnabled())
         self.parent = parent
 
         self:RegisterMouseEvents()

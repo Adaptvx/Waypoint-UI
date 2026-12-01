@@ -17,8 +17,8 @@ local IsAddOnLoaded = C_AddOns.IsAddOnLoaded
 env.NAME = "Waypoint UI"
 env.LOGO = Path.Root .. "\\Art\\Icons\\Logo"
 env.LOGO_ALT = Path.Root .. "\\Art\\Icons\\Logo-White"
-env.VERSION_STRING = "1.7.5"
-env.VERSION_NUMBER = 010705
+env.VERSION_STRING = "1.7.6"
+env.VERSION_NUMBER = 010706
 env.DEBUG_MODE = false
 
 
@@ -182,6 +182,8 @@ do
         MapzerothAutoReplaceWaypoint               = true,
         RestedXPSupportEnabled                     = false,
         RestedXPAutoReplaceWaypoint                = true,
+        ZygorSupportEnabled                        = false,
+        ZygorAutoReplaceWaypoint                   = true,
         DugisSupportEnabled                        = true,
         DugisAutoReplaceWaypoint                   = true,
         APRSupportEnabled                          = false,
@@ -446,14 +448,12 @@ do
         local PIPE = Utils_InlineIcon.New(Path.Root .. "\\Art\\Icons\\Pipe", 16, 16)
         local WAY_COMMAND_ICON = Path.Root .. "\\Art\\Icons\\Navigation"
 
-        local INVALID_WAY_LINE_1 = INLINE_ADDON_ICON .. " /way " .. GenericEnum.ColorHEX.NORMAL_FONT_COLOR .. "#<mapID> <x> <y> <name>" .. "|r"
-        local INVALID_WAY_LINE_2 = PIPE .. " /way " .. GenericEnum.ColorHEX.NORMAL_FONT_COLOR .. "<x> <y> <name>" .. "|r"
         local INVALID_WAY_LINE_3 = PIPE .. " /way " .. GenericEnum.ColorHEX.NORMAL_FONT_COLOR .. "reset" .. "|r"
         local INVALID_WAY_LINE_4 = PIPE .. " /way " .. GenericEnum.ColorHEX.NORMAL_FONT_COLOR .. "paste" .. "|r"
 
         local function ThrowSlashWayError()
-            DEFAULT_CHAT_FRAME:AddMessage(INVALID_WAY_LINE_1)
-            DEFAULT_CHAT_FRAME:AddMessage(INVALID_WAY_LINE_2)
+            DEFAULT_CHAT_FRAME:AddMessage(INLINE_ADDON_ICON .. " /way " .. GenericEnum.ColorHEX.NORMAL_FONT_COLOR .. "#<mapID> <x> <y> " .. L["WAY_NAME_PLACEHOLDER"] .. "|r")
+            DEFAULT_CHAT_FRAME:AddMessage(PIPE .. " /way " .. GenericEnum.ColorHEX.NORMAL_FONT_COLOR .. "<x> <y> " .. L["WAY_NAME_PLACEHOLDER"] .. "|r")
             DEFAULT_CHAT_FRAME:AddMessage(INVALID_WAY_LINE_3)
 
             if Config.DBGlobal:GetVariable("CustomMapPinsEnabled") then

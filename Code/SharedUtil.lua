@@ -1,6 +1,8 @@
 local env = select(2, ...)
+local L = env.L
 local Config = env.Config
 local CallbackRegistry = env.modules:Import("packages\\callback-registry")
+local Sound = env.modules:Import("packages\\sound")
 local UIKit_Utils = env.modules:Import("packages\\ui-kit\\utils")
 local Utils_General = env.modules:Import("packages\\utils\\general")
 local SharedUtil = env.modules:New("@\\SharedUtil")
@@ -97,11 +99,17 @@ do
         SetPosition(frame, left, top)
     end
 
-    function SharedUtil:InitializeBoundsForFrame(frame, key, dragHandle)
+    function SharedUtil:InitializeBoundsForFrame(frame, key, ...)
         frame.boundsKey = key
 
-        dragHandle:SetScript("OnDragStart", function() self:StartMoving(frame) end)
-        dragHandle:SetScript("OnDragStop", function() self:StopMoving(frame) end)
+        local function OnDragStart() self:StartMoving(frame) end
+        local function OnDragStop() self:StopMoving(frame) end
+        for i = 1, select("#", ...) do
+            local dragHandle = select(i, ...)
+            dragHandle:SetScript("OnDragStart", OnDragStart)
+            dragHandle:SetScript("OnDragStop", OnDragStop)
+        end
+
         frame:HookScript("OnUpdate", UpdateBounds)
         frame:HookScript("OnHide", function() self:StopMoving(frame) end)
 
@@ -184,10 +192,23 @@ do -- Conversion
     function SharedUtil:FormatDistance(yds)
         if Config.DBGlobal:GetVariable("PrefMetric") then
             local m = self:CalculateDistance(yds)
-            return m > 1000 and string.format("%0.2f", m / 1000) .. " km" or m .. " m"
+            return m > 1000 and string.format(L["WAYPOINTSYSTEM_DISTANCE_FORMAT_KILOMETERS"], m / 1000) or string.format(L["WAYPOINTSYSTEM_DISTANCE_FORMAT_METERS"], m)
         else
-            return BreakUpLargeNumbers(math.ceil(yds)) .. " yds"
+            return string.format(L["WAYPOINTSYSTEM_DISTANCE_FORMAT_YARDS"], BreakUpLargeNumbers(math.ceil(yds)))
         end
+    end
+end
+
+do
+    CallbackRegistry.Add("Preload.DatabaseReady", function()
+        if Config.DBGlobal:GetVariable("AudioWaypointSoundVolume") == nil then
+            Config.DBGlobal:SetVariable("AudioWaypointSoundVolume", 1)
+        end
+    end)
+
+    function SharedUtil:PlayWaypointSound(layer, soundID)
+        local Settings_AudioWaypointSoundVolume = Config.DBGlobal:GetVariable("AudioWaypointSoundVolume")
+        Sound.PlaySound(layer, soundID, nil, Settings_AudioWaypointSoundVolume)
     end
 end
 

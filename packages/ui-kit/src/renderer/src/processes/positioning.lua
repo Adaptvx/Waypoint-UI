@@ -1,4 +1,5 @@
 local env = select(2, ...)
+local UIKit_Utils = env.modules:Import("packages\\ui-kit\\utils")
 local UIKit_Renderer_Positioning = env.modules:New("packages\\ui-kit\\renderer\\positioning")
 
 local type = type
@@ -6,7 +7,7 @@ local type = type
 function UIKit_Renderer_Positioning.SetPoint(frame, point, relativePoint)
     local _, relativeTo, _, offsetX, offsetY = frame:GetPoint()
     frame:ClearAllPoints()
-    frame:SetPoint(point, relativeTo or frame:GetParent() or UIParent, relativePoint or point, offsetX or 0, offsetY or 0)
+    frame:SetPoint(point, relativeTo or UIKit_Utils:GetLayoutParent(frame) or UIParent, relativePoint or point, offsetX or 0, offsetY or 0)
 end
 
 function UIKit_Renderer_Positioning.SetAnchor(frame, anchorFrame)
@@ -18,23 +19,23 @@ end
 function UIKit_Renderer_Positioning.SetOffset(frame, x, y)
     local point, relativeTo, relativePoint = frame:GetPoint()
     frame:ClearAllPoints()
-    frame:SetPoint(point or "TOPLEFT", relativeTo or frame:GetParent(), relativePoint or point, x, y)
+    frame:SetPoint(point or "TOPLEFT", relativeTo or UIKit_Utils:GetLayoutParent(frame), relativePoint or point, x, y)
 end
 
 function UIKit_Renderer_Positioning.SetOffsetX(frame, x)
     local point, relativeTo, relativePoint, _, offsetY = frame:GetPoint()
     frame:ClearAllPoints()
-    frame:SetPoint(point or "TOPLEFT", relativeTo or frame:GetParent(), relativePoint or point, x, offsetY or 0)
+    frame:SetPoint(point or "TOPLEFT", relativeTo or UIKit_Utils:GetLayoutParent(frame), relativePoint or point, x, offsetY or 0)
 end
 
 function UIKit_Renderer_Positioning.SetOffsetY(frame, y)
     local point, relativeTo, relativePoint, offsetX = frame:GetPoint()
     frame:ClearAllPoints()
-    frame:SetPoint(point or "TOPLEFT", relativeTo or frame:GetParent(), relativePoint or point, offsetX or 0, y)
+    frame:SetPoint(point or "TOPLEFT", relativeTo or UIKit_Utils:GetLayoutParent(frame), relativePoint or point, offsetX or 0, y)
 end
 
 function UIKit_Renderer_Positioning.Fill(frame, insets)
-    local parent = frame:GetParent() or UIParent
+    local parent = UIKit_Utils:GetLayoutParent(frame) or UIParent
     if frame.uk_fillApplied and frame.uk_lastParent == parent then return end
     frame.uk_fillApplied = true
     frame.uk_lastParent = parent

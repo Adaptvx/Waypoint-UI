@@ -6,6 +6,10 @@ local UIKit_Utils = env.modules:New("packages\\ui-kit\\utils")
 local tinsert = table.insert
 local wipe = wipe
 
+function UIKit_Utils:GetLayoutParent(frame)
+    return frame.uk_layoutParent or frame:GetParent()
+end
+
 function UIKit_Utils:CalculateRelativePercentage(relativeTo, percentage, operator, delta, frame)
     if type(delta) == "function" then
         delta = delta(frame)
@@ -60,12 +64,8 @@ do -- Protected event util
     f:SetScript("OnEvent", Wash)
 
     function UIKit_Utils:AwaitProtectedEvent(func, frame)
-        if not InCombatLockdown() then
-            func(frame)
-            return
-        end
-
         tinsert(dirty, func)
         tinsert(dirtyFrame, frame)
+        Wash()
     end
 end

@@ -18,13 +18,9 @@ end
 
 local ScrollContainerContentMixin = {}
 
-function ScrollContainerContentMixin:GetParent()
-    return self.__parentRef
-end
-
 function ScrollContainerContentMixin:CustomFitContent()
     local shouldFitWidth, shouldFitHeight = self:GetFitContent()
-    self:FitContent(shouldFitWidth, shouldFitHeight, self.__parentRef:GetFrameChildren())
+    self:FitContent(shouldFitWidth, shouldFitHeight, self.uk_layoutParent:GetFrameChildren())
 end
 
 
@@ -43,7 +39,7 @@ function UIKit_Primitives_ScrollContainer.New(name, parent)
 
     local contentFrame = UIKit_Primitives_Frame.New("Frame", "$parent.ContentFrame", scrollFrame)
     contentFrame.uk_type = "ScrollContainerContent"
-    contentFrame.__parentRef = frame
+    contentFrame.uk_layoutParent = frame
     Mixin(contentFrame, ScrollContainerContentMixin)
     scrollFrame:SetScrollChild(contentFrame)
 

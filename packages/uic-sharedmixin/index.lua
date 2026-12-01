@@ -3,6 +3,7 @@ local Utils_Blizzard = env.modules:Import("packages\\utils\\blizzard")
 local UICSharedMixin = env.modules:New("packages\\uic-sharedmixin")
 
 local CreateFromMixins = CreateFromMixins
+local hooksecurefunc = hooksecurefunc
 local tinsert = table.insert
 
 local function TriggerHooks(hooks, ...)
@@ -44,16 +45,16 @@ do -- Button
     end
 
     function ButtonMixin:OnEnter()
-        if not self:IsEnabled() then return end
+        if not self.isEnabled then return end
 
-        self:SetHighlighted(self:IsEnabled() and true or false)
+        self:SetHighlighted(true)
         self:UpdateButtonState()
 
         TriggerHooks(self.onMouseEnterHooks, self)
     end
 
     function ButtonMixin:OnLeave()
-        if not self:IsEnabled() then return end
+        if not self.isEnabled then return end
 
         self:SetHighlighted(false)
         self:UpdateButtonState()
@@ -62,16 +63,16 @@ do -- Button
     end
 
     function ButtonMixin:OnMouseDown(button)
-        if not self:IsEnabled() then return end
+        if not self.isEnabled then return end
 
-        self:SetPushed(self:IsEnabled() and true or false)
+        self:SetPushed(true)
         self:UpdateButtonState()
 
         TriggerHooks(self.onMouseDownHooks, self, button)
     end
 
     function ButtonMixin:OnMouseUp(button)
-        if not self:IsEnabled() then return end
+        if not self.isEnabled then return end
 
         self:SetPushed(false)
         self:UpdateButtonState()
@@ -89,7 +90,7 @@ do -- Button
     end
 
     function ButtonMixin:OnClick(button)
-        if not self:IsEnabled() or button == "RightButton" then return end
+        if not self.isEnabled or button == "RightButton" then return end
         TriggerHooks(self.onClickHooks, self, button)
         if self.clickFunc then self.clickFunc(self, button) end
     end
@@ -287,31 +288,31 @@ do -- Check Button
     end
 end
 
-do -- Range
-    local RangeMixin = CreateFromMixins(UICSharedMixin.ButtonMixin)
-    UICSharedMixin.RangeMixin = RangeMixin
+do
+    local ButtonMixin = UICSharedMixin.ButtonMixin
+    local SliderButtonMixin = CreateFromMixins(ButtonMixin)
+    SliderButtonMixin.Enable = nil
+    SliderButtonMixin.Disable = nil
+    SliderButtonMixin.SetEnabled = nil
+    SliderButtonMixin.IsEnabled = nil
+    UICSharedMixin.SliderButtonMixin = SliderButtonMixin
 
-    function RangeMixin:InitRange()
+    local function SyncSliderEnabled(self)
+        local isEnabled = self:IsEnabled()
+        if self.isEnabled == isEnabled then return end
+        if isEnabled then
+            ButtonMixin.Enable(self)
+        else
+            ButtonMixin.Disable(self)
+        end
+    end
+
+    function SliderButtonMixin:InitSliderButton(isEnabled)
         self:InitButton()
-        self:HookEnableChange(self.OnEnableChange)
-    end
-
-    function RangeMixin:OnEnableChange(isEnabled)
-        self:SetEnabledSlider(isEnabled)
-    end
-end
-
-do -- Scroll Bar
-    local ScrollBarMixin = CreateFromMixins(UICSharedMixin.ButtonMixin)
-    UICSharedMixin.ScrollBarMixin = ScrollBarMixin
-
-    function ScrollBarMixin:InitScrollBar()
-        self:InitButton()
-        self:HookEnableChange(self.OnEnableChange)
-    end
-
-    function ScrollBarMixin:OnEnableChange(isEnabled)
-        self:SetEnabledSlider(isEnabled)
+        self.isEnabled = isEnabled
+        hooksecurefunc(self, "Enable", SyncSliderEnabled)
+        hooksecurefunc(self, "Disable", SyncSliderEnabled)
+        hooksecurefunc(self, "SetEnabled", SyncSliderEnabled)
     end
 end
 

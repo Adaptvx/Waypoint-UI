@@ -3,39 +3,24 @@ local Utils_LazyTable = env.modules:Import("packages\\utils\\lazy-table")
 local UIKit_Define = env.modules:Import("packages\\ui-kit\\define")
 local UIKit_FrameCache = env.modules:Import("packages\\ui-kit\\frame-cache")
 local UIKit_Utils = env.modules:Import("packages\\ui-kit\\utils")
-local UIKit_Enum = env.modules:Import("packages\\ui-kit\\enum")
-local UIKit_UI_Scanner = env.modules:Await("packages\\ui-kit\\ui\\scanner")
 local UIKit_Primitives_Frame = env.modules:New("packages\\ui-kit\\primitives\\frame")
 
 local Mixin = Mixin
 local CreateFrame = CreateFrame
-local InCombatLockdown = InCombatLockdown
-local getmetatable = getmetatable
-local setmetatable = setmetatable
+local pairs = pairs
+local rawget = rawget
 local type = type
 local tinsert = table.insert
 local tremove = table.remove
 local huge = math.huge
 
 
-UIKit_Primitives_Frame.FrameProps = {}
-
-local dummy = CreateFrame("Frame"); dummy:Hide()
-local Method_SetSize = getmetatable(dummy).__index.SetSize
-local Method_SetWidth = getmetatable(dummy).__index.SetWidth
-local Method_SetHeight = getmetatable(dummy).__index.SetHeight
-local Method_SetPropagateMouseClicks = getmetatable(dummy).__index.SetPropagateMouseClicks
-local Method_SetPropagateMouseMotion = getmetatable(dummy).__index.SetPropagateMouseMotion
-local Method_SetPropagateKeyboardInput = getmetatable(dummy).__index.SetPropagateKeyboardInput
-
-
-local cachedMetas = {}
-local sharedHandlers = {}
-
+local FrameProps = {}
+UIKit_Primitives_Frame.FrameProps = FrameProps
 local FrameMixin = {}
 
 local function GetParentSize(frame, axis)
-    local parent = frame:GetParent()
+    local parent = UIKit_Utils:GetLayoutParent(frame)
     if not parent or not parent.GetWidth then
         parent = UIParent
     end
@@ -159,10 +144,6 @@ end
 
 function FrameMixin:GetTextureFrame()
     return self.Background
-end
-
-function FrameMixin:GetID()
-    return self.uk_id
 end
 
 function FrameMixin:GetSpacing()
@@ -333,27 +314,6 @@ function FrameMixin:TriggerEvent(event, ...)
     end
 end
 
-function FrameMixin:SetSize(...)
-    Method_SetSize(self, ...)
-    if self.uk_flag_updateMode == UIKit_Enum.UpdateMode.UserUpdate then
-        UIKit_UI_Scanner.ScanFrame(self)
-    end
-end
-
-function FrameMixin:SetWidth(...)
-    Method_SetWidth(self, ...)
-    if self.uk_flag_updateMode == UIKit_Enum.UpdateMode.UserUpdate then
-        UIKit_UI_Scanner.ScanFrame(self)
-    end
-end
-
-function FrameMixin:SetHeight(...)
-    Method_SetHeight(self, ...)
-    if self.uk_flag_updateMode == UIKit_Enum.UpdateMode.UserUpdate then
-        UIKit_UI_Scanner.ScanFrame(self)
-    end
-end
-
 local function PropagateMouseClicksEnable(frame)
     frame:SetPropagateMouseClicks(true)
 end
@@ -378,21 +338,6 @@ local function PropagateKeyboardInputDisable(frame)
     frame:SetPropagateKeyboardInput(false)
 end
 
-function FrameMixin:SetPropagateMouseClicks(propagate)
-    if InCombatLockdown() then return end
-    Method_SetPropagateMouseClicks(self, propagate)
-end
-
-function FrameMixin:SetPropagateMouseMotion(propagate)
-    if InCombatLockdown() then return end
-    Method_SetPropagateMouseMotion(self, propagate)
-end
-
-function FrameMixin:SetPropagateKeyboardInput(propagate)
-    if InCombatLockdown() then return end
-    Method_SetPropagateKeyboardInput(self, propagate)
-end
-
 function FrameMixin:AwaitSetPropagateMouseClicks(propagate)
     UIKit_Utils:AwaitProtectedEvent(propagate and PropagateMouseClicksEnable or PropagateMouseClicksDisable, self)
 end
@@ -409,36 +354,13 @@ function UIKit_Primitives_Frame.New(frameType, name, parent, template)
     name = name or "undefined"
 
     local frame = CreateFrame(frameType, name, parent, template)
-
-    local meta = cachedMetas[frameType]
-    if not meta then
-        local originalMeta = getmetatable(frame)
-        local originalIndex = originalMeta and originalMeta.__index
-
-        meta = {
-            __index = function(t, k)
-                local propFunc = UIKit_Primitives_Frame.FrameProps[k]
-                if propFunc then
-                    local handler = sharedHandlers[k]
-                    if not handler then
-                        handler = function(targetFrame, ...)
-                            propFunc(targetFrame, ...)
-                            return targetFrame
-                        end
-                        sharedHandlers[k] = handler
-                    end
-                    return handler
-                end
-
-                if not originalIndex then return nil end
-                return type(originalIndex) == "function" and originalIndex(t, k) or originalIndex[k]
-            end
-        }
-        cachedMetas[frameType] = meta
-    end
-
-    setmetatable(frame, meta)
     Mixin(frame, FrameMixin)
+
+    for propName, handler in pairs(FrameProps) do
+        if rawget(frame, propName) == nil then
+            frame[propName] = handler
+        end
+    end
 
     if name then _G[name] = nil end
     return frame

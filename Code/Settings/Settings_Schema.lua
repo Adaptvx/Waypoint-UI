@@ -889,6 +889,16 @@ do -- Schema
                             widgetName = L["CONFIG_AUDIO_GENERAL_ENABLEGLOBALAUDIO"],
                             widgetType = Settings_Enum.WidgetType.CheckButton,
                             key        = "AudioGlobal"
+                        },
+                        {
+                            widgetName                     = L["CONFIG_AUDIO_GENERAL_WAYPOINTSOUNDVOLUME"],
+                            widgetType                     = Settings_Enum.WidgetType.Range,
+                            widgetRange_min                = 0,
+                            widgetRange_max                = 1,
+                            widgetRange_step               = 0.05,
+                            widgetRange_textFormattingFunc = FormatPercentage,
+                            key                            = "AudioWaypointSoundVolume",
+                            indent                         = 1
                         }
                     }
                 },
@@ -1043,7 +1053,7 @@ do -- Schema
                                     widgetType        = Settings_Enum.WidgetType.Button,
                                     widgetButton_text = L["CONFIG_AUDIO_CUSTOMIZE_USECUSTOMAUDIO_PREVIEW"],
                                     set               = function()
-                                        Sound.PlaySoundWithFileMap("Preview", Config.DBGlobal:GetVariable("AudioCustomShowWaypoint"), env.Enum.Sound.FileMap)
+                                        SharedUtil:PlayWaypointSound("Preview", Config.DBGlobal:GetVariable("AudioCustomShowWaypoint"))
                                     end
                                 },
                                 {
@@ -1089,7 +1099,7 @@ do -- Schema
                                     widgetButton_text           = L["CONFIG_AUDIO_CUSTOMIZE_USECUSTOMAUDIO_PREVIEW"],
                                     widgetButton_refreshOnClick = true,
                                     set                         = function()
-                                        Sound.PlaySoundWithFileMap("Preview", Config.DBGlobal:GetVariable("AudioCustomShowPinpoint"), env.Enum.Sound.FileMap)
+                                        SharedUtil:PlayWaypointSound("Preview", Config.DBGlobal:GetVariable("AudioCustomShowPinpoint"))
                                     end
                                 },
                                 {
@@ -1162,7 +1172,7 @@ do -- Schema
         {
             widgetName = L["CONFIG_EXTENSIONS"],
             widgetType = Settings_Enum.WidgetType.Tab,
-            showWhen   = function() return IsAddOnLoaded("TomTom") or IsAddOnLoaded("Mapzeroth") or IsAddOnLoaded("RXPGuides") or IsAddOnLoaded("DugisGuideViewerZ") or IsAddOnLoaded("APR") or IsAddOnLoaded("SilverDragon") end,
+            showWhen   = function() return IsAddOnLoaded("TomTom") or IsAddOnLoaded("Mapzeroth") or IsAddOnLoaded("RXPGuides") or IsAddOnLoaded("ZygorGuidesViewer") or IsAddOnLoaded("ZygorGuidesViewerForever") or IsAddOnLoaded("DugisGuideViewerZ") or IsAddOnLoaded("APR") or IsAddOnLoaded("SilverDragon") end,
             children   = {
                 {
                     widgetName = L["CONFIG_EXTENSIONS_TOMTOMSUPPORT"],
@@ -1223,6 +1233,27 @@ do -- Schema
                             widgetType        = Settings_Enum.WidgetType.CheckButton,
                             key               = "RestedXPAutoReplaceWaypoint",
                             showWhen          = function() return Config.DBGlobal:GetVariable("RestedXPSupportEnabled") == true end,
+                            indent            = 1
+                        }
+                    }
+                },
+                {
+                    widgetName = L["CONFIG_EXTENSIONS_ZYGORSUPPORT"],
+                    widgetType = Settings_Enum.WidgetType.Container,
+                    showWhen   = function() return IsAddOnLoaded("ZygorGuidesViewer") or IsAddOnLoaded("ZygorGuidesViewerForever") end,
+                    children   = {
+                        {
+                            widgetName        = L["CONFIG_EXTENSIONS_ZYGORSUPPORT_ENABLE"],
+                            widgetDescription = Settings_Define.Descriptor{ description = L["CONFIG_EXTENSIONS_ZYGORSUPPORT_ENABLE_DESCRIPTION"] },
+                            widgetType        = Settings_Enum.WidgetType.CheckButton,
+                            key               = "ZygorSupportEnabled"
+                        },
+                        {
+                            widgetName        = L["CONFIG_EXTENSIONS_ZYGORSUPPORT_AUTOREPLACEWAYPOINT"],
+                            widgetDescription = Settings_Define.Descriptor{ description = L["CONFIG_EXTENSIONS_ZYGORSUPPORT_AUTOREPLACEWAYPOINT_DESCRIPTION"] },
+                            widgetType        = Settings_Enum.WidgetType.CheckButton,
+                            key               = "ZygorAutoReplaceWaypoint",
+                            showWhen          = function() return Config.DBGlobal:GetVariable("ZygorSupportEnabled") == true end,
                             indent            = 1
                         }
                     }
@@ -1394,13 +1425,13 @@ do -- Schema
                             widgetType        = Settings_Enum.WidgetType.Text,
                             widgetDescription = Settings_Define.Descriptor{ description = L["CONTRIBUTORS_SYVERGISWOLD_DESCRIPTION"] },
                             widgetTransparent = true
+                        }
                         },
                         {
                             widgetName        = L["CONTRIBUTORS_QIRENZHIFU"],
                             widgetType        = Settings_Enum.WidgetType.Text,
                             widgetDescription = Settings_Define.Descriptor{ description = L["CONTRIBUTORS_QIRENZHIFU_DESCRIPTION"] },
                             widgetTransparent = true
-                        }
                     }
                 },
                 {

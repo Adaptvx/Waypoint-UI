@@ -238,7 +238,7 @@ do -- General
     FrameProps["enableKeyboard"] = function(frame, enabled)
         enabled = HandleReact(frame, enabled, "enableKeyboard")
         assert(type(enabled) == "boolean", "Invalid variable `enableKeyboard`: Must be of type `boolean`")
-        frame:SetPropagateKeyboardInput(enabled)
+        frame:AwaitSetPropagateKeyboardInput(enabled)
     end
 
     -- React
@@ -347,7 +347,10 @@ do -- General
         widthValue = HandleReact(frame, widthValue, "width")
         assert(type(widthValue) == "number" or widthValue == UIKit_Define.Percentage or widthValue == UIKit_Define.Fit or widthValue == UIKit_Define.Fill, "Invalid variable `width`: Must be of type `number`, `UIKit.Define.Percentage`, `UIKit.Define.Fit` or `UIKit.Define.Fill`")
         frame.uk_prop_width = widthValue
-        if type(widthValue) == "number" then frame:SetWidth(widthValue) end
+        if type(widthValue) == "number" then
+            frame:SetWidth(widthValue)
+            UIKit_UI_Scanner.ScanFrameFromUserUpdate(frame)
+        end
     end
 
     -- React
@@ -355,7 +358,10 @@ do -- General
         heightValue = HandleReact(frame, heightValue, "height")
         assert(type(heightValue) == "number" or heightValue == UIKit_Define.Percentage or heightValue == UIKit_Define.Fit or heightValue == UIKit_Define.Fill, "Invalid variable `height`: Must be of type `number`, `UIKit.Define.Percentage`, `UIKit.Define.Fit` or `UIKit.Define.Fill`")
         frame.uk_prop_height = heightValue
-        if type(heightValue) == "number" then frame:SetHeight(heightValue) end
+        if type(heightValue) == "number" then
+            frame:SetHeight(heightValue)
+            UIKit_UI_Scanner.ScanFrameFromUserUpdate(frame)
+        end
     end
 
     FrameProps["minWidth"] = function(frame, minWidthValue)
@@ -732,7 +738,12 @@ do -- Text
         fontPath = HandleReact(frame, fontPath, "font")
         assert(IsTextOrInput(frame.uk_type), "Invalid variable `font`: Must be called on `Text` or `Input`")
         assert(type(fontPath) == "string", "Invalid variable `font`: Must be a string")
-        frame:SetFont(fontPath)
+        if frame.uk_type == "Input" then
+            local _, fontSize, fontFlags = frame:GetFont()
+            frame:SetFont(fontPath, fontSize, fontFlags)
+        else
+            frame:SetFont(fontPath)
+        end
     end
 
     -- React
@@ -859,7 +870,7 @@ do -- Text
         assert(IsTextOrInput(frame.uk_type), "Invalid variable `alphaGradient`: Must be called on `Text` or `Input`")
         assert(type(startPos) == "number", "Invalid variable `alphaGradient start`: Must be a number")
         assert(type(gradientLength) == "number", "Invalid variable `alphaGradient length`: Must be a number")
-        frame:SetAlphaGradient(startPos, gradientLength)
+        frame.__Text:SetAlphaGradient(startPos, gradientLength)
     end
 
     FrameProps["shadowOffset"] = function(frame, offsetX, offsetY)
@@ -1033,4 +1044,15 @@ do -- Pooling
         assert(type(elementHeight) == "number", "Invalid variable `lazyScrollContainerElementHeight`: Must be a number")
         frame:SetElementHeight(elementHeight)
     end
+end
+
+local function MakeChainable(handler)
+    return function(frame, ...)
+        handler(frame, ...)
+        return frame
+    end
+end
+
+for name, handler in pairs(FrameProps) do
+    FrameProps[name] = MakeChainable(handler)
 end

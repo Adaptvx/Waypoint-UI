@@ -1,7 +1,6 @@
 local env = select(2, ...)
 local UIKit_Primitives_Frame = env.modules:Import("packages\\ui-kit\\primitives\\frame")
 local UIKit_Define = env.modules:Import("packages\\ui-kit\\define")
-local UIKit_Enum = env.modules:Import("packages\\ui-kit\\enum")
 local UIKit_UI_Scanner = env.modules:Await("packages\\ui-kit\\ui\\scanner")
 local UIKit_Primitives_Text = env.modules:New("packages\\ui-kit\\primitives\\text")
 
@@ -16,13 +15,13 @@ local Method_SetText = getmetatable(dummy).__index.SetText
 local Method_SetFormattedText = getmetatable(dummy).__index.SetFormattedText
 
 local TEXT_PORT_METHODS = {
-    "CalculateScreenAreaFromCharacterSpan", "CanNonSpaceWrap", "CanWordWrap", "ClearAlphaGradient",
+    "CalculateScreenAreaFromCharacterSpan", "CanNonSpaceWrap", "CanWordWrap",
     "FindCharacterIndexAtCoordinate", "GetFieldSize", "GetFont", "GetFontObject",
     "GetIndentedWordWrap", "GetJustifyH", "GetJustifyV", "GetLineHeight",
     "GetMaxLines", "GetNumLines", "GetRotation", "GetShadowColor",
     "GetShadowOffset", "GetSpacing", "GetStringHeight", "GetStringWidth",
     "GetText", "GetTextColor", "GetTextScale", "GetUnboundedStringWidth",
-    "GetWrappedWidth", "IsTruncated", "SetAlphaGradient", "SetFixedColor",
+    "GetWrappedWidth", "IsTruncated", "SetFixedColor",
     "SetIndentedWordWrap", "SetJustifyH", "SetJustifyV", "SetMaxLines",
     "SetNonSpaceWrap", "SetRotation", "SetShadowColor", "SetShadowOffset",
     "SetSpacing", "SetTextColor", "SetTextHeight", "SetTextScale", "SetWordWrap"
@@ -75,20 +74,22 @@ function TextMixin:SetText(...)
     Method_SetText(self.__Text, ...)
     self:FitContent()
     self:TriggerEvent("OnTextChanged", ...)
-
-    if self.uk_flag_updateMode == UIKit_Enum.UpdateMode.UserUpdate then
-        UIKit_UI_Scanner.ScanFrame(self)
-    end
+    UIKit_UI_Scanner.ScanFrameFromUserUpdate(self)
 end
 
 function TextMixin:SetFormattedText(...)
     Method_SetFormattedText(self.__Text, ...)
     self:FitContent()
     self:TriggerEvent("OnFormattedTextChanged", ...)
+    UIKit_UI_Scanner.ScanFrameFromUserUpdate(self)
+end
 
-    if self.uk_flag_updateMode == UIKit_Enum.UpdateMode.UserUpdate then
-        UIKit_UI_Scanner.ScanFrame(self)
-    end
+function TextMixin:GetTextAlpha()
+    return self.__Text:GetAlpha()
+end
+
+function TextMixin:SetTextAlpha(alpha)
+    self.__Text:SetAlpha(alpha)
 end
 
 function TextMixin:SetFont(path)

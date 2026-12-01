@@ -1,5 +1,5 @@
 ## Interface: 120105, 120107
-## Version: 1.7.5
+## Version: 1.7.6
 ## Title: Waypoint UI
 ## Title-zhCN: Waypoint UI 光柱追踪
 ## Notes: An in-world waypoint and pinpoint to show relevant information directly in world-space.

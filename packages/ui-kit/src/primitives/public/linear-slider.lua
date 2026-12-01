@@ -4,11 +4,6 @@ local UIKit_Primitives_LinearSlider = env.modules:New("packages\\ui-kit\\primiti
 
 local Mixin = Mixin
 
-local dummy = CreateFrame("Slider"); dummy:Hide()
-local Method_Enable = getmetatable(dummy).__index.Enable
-local Method_Disable = getmetatable(dummy).__index.Disable
-local Method_SetEnabled = getmetatable(dummy).__index.SetEnabled
-
 local LinearSliderMixin = {}
 
 function LinearSliderMixin:GetThumb()
@@ -37,18 +32,6 @@ end
 
 function LinearSliderMixin:OnThumbMouseUp(button)
     self:TriggerEvent("OnThumbMouseUp", button)
-end
-
-function LinearSliderMixin:EnableSlider()
-    Method_Enable(self)
-end
-
-function LinearSliderMixin:DisableSlider()
-    Method_Disable(self)
-end
-
-function LinearSliderMixin:SetEnabledSlider(enabled)
-    Method_SetEnabled(self, enabled)
 end
 
 function UIKit_Primitives_LinearSlider.New(name, parent)
