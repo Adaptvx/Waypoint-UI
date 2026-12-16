@@ -144,9 +144,8 @@ do --WUINavigationOverlayFrame
             self:HideTooltip()
         end
 
-        if not InCombatLockdown() then
-            self:_Render()
-        end
+        if InCombatLockdown() then self.Container:_Render() end
+        UIKit_Utils:AwaitProtectedEvent(self._Render, self)
     end
 
     function NavigationOverlayFrameMixin.ShowFrame(frame)
@@ -211,10 +210,6 @@ do --WUINavigationOverlayFrame
         self:SetItem(step.method == Navigation_Preload.Enum.NavigationMethod.Item and step.metadata and tonumber(step.metadata.itemID) or nil)
 
         if not self:IsShown() or self.overlayVisible ~= true then self:FadeIn() end
-
-        if not InCombatLockdown() then
-            self:_Render()
-        end
     end
 
     NavigationOverlayFrameMixin.AnimGroup = UIAnim.New()

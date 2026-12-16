@@ -8,6 +8,12 @@ Waypoint_Enum.NavigationMode = {
     Navigator = 3
 }
 
+Waypoint_Enum.NavigatorMode = {
+    None        = 0,
+    Destination = 1,
+    Route       = 2
+}
+
 Waypoint_Enum.TrackingType = {
     CompleteRepeatableQuest = 1,
     CompleteImportantQuest  = 2,

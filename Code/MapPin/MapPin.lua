@@ -400,9 +400,10 @@ do
         return Navigation_DataProvider:IsEnabled() == true
     end
 
-    function MapPinUtil.ShouldSyncNativeWaypoint(options, defaultSyncWhenPathfindingInactive)
+    function MapPinUtil.ShouldSyncNativeWaypoint(userNavigation, options)
+        if Navigation_DataProvider:ShouldDeferNativeWaypoint(userNavigation) then return false end
         if options.syncNativeWaypoint ~= nil then return options.syncNativeWaypoint == true end
-        return defaultSyncWhenPathfindingInactive ~= false and not MapPinUtil.IsPathfindingEnabled()
+        return not MapPinUtil.IsPathfindingEnabled()
     end
 
     function MapPinUtil.SetNativeUserWaypoint(mapPoint, superTracked)
@@ -671,7 +672,7 @@ function MapPin.NewTemporaryWaypoint(mapID, x, y, options)
 
     MapPin.SuppressNextUserNavigationValidation(userNavigation)
 
-    if MapPinUtil.ShouldSyncNativeWaypoint(options) then
+    if MapPinUtil.ShouldSyncNativeWaypoint(userNavigation, options) then
         MapPinUtil.SetNativeUserWaypoint(mapPoint, userNavigation.superTracked)
     end
 
@@ -771,8 +772,18 @@ function MapPin.GetPathStepWaypoint()
 end
 
 function MapPin.IsPathStepWaypointTracked()
-    local pathStepWaypoint = MapPin.GetPathStepWaypoint()
-    return GetHighestPrioritySuperTrackingType() == Enum.SuperTrackingType.UserWaypoint and MapPinUtil.IsCurrentPinWaypoint(pathStepWaypoint)
+    return GetHighestPrioritySuperTrackingType() == Enum.SuperTrackingType.UserWaypoint and MapPin.IsCurrentPathStepWaypoint()
+end
+
+function MapPin.IsCurrentPathStepWaypoint()
+    return MapPinUtil.IsCurrentPinWaypoint(MapPin.GetPathStepWaypoint())
+end
+
+function MapPin.ClearNativeUserNavigation()
+    if not MapPinUtil.IsCurrentPinWaypoint(MapPin.GetUserNavigation()) then return false end
+
+    MapPinUtil.ClearNativeUserWaypoint(true)
+    return true
 end
 
 function MapPin.NewUserNavigation(options)
@@ -793,8 +804,10 @@ function MapPin.NewUserNavigation(options)
 
     MapPin.SuppressNextUserNavigationValidation(userNavigation)
 
-    local syncNativeWaypoint = options.syncNativeWaypoint
-    if syncNativeWaypoint == nil then syncNativeWaypoint = true end
+    local syncNativeWaypoint = options.syncNativeWaypoint ~= false
+    if options.suppressPathfinding ~= true and Navigation_DataProvider:ShouldDeferNativeWaypoint(userNavigation) then
+        syncNativeWaypoint = false
+    end
 
     if syncNativeWaypoint and not MapPinUtil.IsCurrentWaypoint(mapID, pos.x, pos.y) then
         CallbackRegistry.Trigger("Map.AutoTrackPlacedPin.SuppressNextUpdate")
@@ -1166,11 +1179,6 @@ EL:RegisterEvent("ADDON_LOADED")
 EL:SetScript("OnEvent", OnEvent)
 CallbackRegistry.Add("MapPin.NewUserNavigation", MapPin.ValidateSuperTrackedPinDisplay)
 SavedVariables.OnChange("WaypointDB_Global", "CustomMapPinsEnabled", function() CallbackRegistry.Trigger("MapPin.MapPinsStateChanged") end)
-SavedVariables.OnChange("WaypointDB_Global", "PathfindingEnabled", function(enabled)
-    if enabled == false and MapPin.GetUserNavigation() then
-        MapPin.SyncUserNavigationToNativeWaypoint()
-    end
-end)
 
 local function OnAddonLoad()
     MapPinUtil.GetSessionData()

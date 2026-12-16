@@ -6,6 +6,7 @@
 	<Script file="Mapzeroth.lua"/>
 	<Script file="RestedXP.lua"/>
 	<Script file="Zygor.lua"/>
+	<Script file="Polestar.lua"/>
 	<Script file="DugisGuideViewerZ.lua"/>
 	<Script file="SilverDragon.lua"/>
 	<Script file="APR.lua"/>

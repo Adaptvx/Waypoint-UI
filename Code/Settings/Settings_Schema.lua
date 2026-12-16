@@ -56,6 +56,8 @@ local UIFont = env.modules:Import("packages\\ui-font")
 local InputHandler = env.modules:Import("packages\\input-handler")
 local SharedUtil = env.modules:Import("@\\SharedUtil")
 local Navigation = env.modules:Import("@\\Navigation\\DataProvider")
+local Navigation_Shared = env.modules:Import("@\\Navigation\\Shared")
+local Waypoint_DataProvider = env.modules:Import("@\\Waypoint\\DataProvider")
 local Waypoint_Enum = env.modules:Import("@\\Waypoint\\Enum")
 local Settings_Define = env.modules:Import("@\\Settings\\Define")
 local Settings_Enum = env.modules:Import("@\\Settings\\Enum")
@@ -92,6 +94,71 @@ do -- Schema
     local function CalculateDistance(yds) return function() return SharedUtil:CalculateDistance(yds) end end
     local function FormatDistance(value) return SharedUtil:FormatDistance(value) end
     local function FormatPercentage(value) return string.format("%0.0f", value * 100) .. "%" end
+
+    local function ProviderMenu(key, providers, description, showWhen, set)
+        local providerIDs = {}
+        return {
+            widgetName               = L["CONFIG_NAVIGATION_PATHFINDING_PROVIDER"],
+            widgetDescription        = Settings_Define.Descriptor{ description = description },
+            widgetType               = Settings_Enum.WidgetType.SelectionMenu,
+            widgetSelectionMenu_data = function()
+                local names = {}
+                wipe(providerIDs)
+                for id, provider in ipairs(providers) do
+                    if Navigation_Shared.IsProviderAvailable(provider) then
+                        names[#names + 1] = provider.name
+                        providerIDs[#providerIDs + 1] = id
+                    end
+                end
+                return names
+            end,
+            widgetSelectionMenu_get  = function(value)
+                for index, id in ipairs(providerIDs) do
+                    if id == value then return index end
+                end
+                return 1
+            end,
+            widgetSelectionMenu_set  = function(index) return providerIDs[index] end,
+            set                      = set,
+            showWhen                 = showWhen,
+            key                      = key,
+            indent                   = 1
+        }
+    end
+
+    local function UsesNavigatorRoute()
+        return Config.DBGlobal:GetVariable("NavigatorMode") == Waypoint_Enum.NavigatorMode.Route
+    end
+
+    local function PromptNavigatorProvider(addonName)
+        if not addonName then return end
+
+        for id, route in ipairs(Waypoint_DataProvider.RouteProviders) do
+            if route.addonName == addonName and Navigation_Shared.IsProviderAvailable(route) then
+                if UsesNavigatorRoute() and Config.DBGlobal:GetVariable("NavigatorProvider") == id then return end
+
+                SettingsPrompt:Open({
+                    text         = L["CONFIG_NAVIGATION_PATHFINDING_NAVIGATOR_PROMPT"],
+                    options      = {
+                        {
+                            text     = YES,
+                            callback = function()
+                                Config.DBGlobal:SetVariable("NavigatorProvider", id)
+                                Config.DBGlobal:SetVariable("NavigatorMode", Waypoint_Enum.NavigatorMode.Route)
+                            end
+                        },
+                        { text = NO }
+                    },
+                    hideOnEscape = true
+                }, route.name)
+                return
+            end
+        end
+    end
+
+    local function OnPathProviderSelected(_, value)
+        PromptNavigatorProvider(Navigation.PathProviders[value].addonName)
+    end
 
     Settings_Schema.SCHEMA = {
         {
@@ -285,11 +352,28 @@ do -- Schema
                     widgetType = Settings_Enum.WidgetType.Container,
                     children   = {
                         {
-                            widgetName        = L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_ENABLE"],
-                            widgetType        = Settings_Enum.WidgetType.CheckButton,
-                            widgetDescription = Settings_Define.Descriptor{ description = L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_ENABLE_DESCRIPTION"] },
-                            indent            = 0,
-                            key               = "NavigatorShow"
+                            widgetName               = L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_TARGET"],
+                            widgetType               = Settings_Enum.WidgetType.SelectionMenu,
+                            widgetSelectionMenu_data = {
+                                L["NONE"],
+                                L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_TARGET_DESTINATION"],
+                                L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_TARGET_ROUTE"]
+                            },
+                            widgetSelectionMenu_get  = function(value) return value + 1 end,
+                            widgetSelectionMenu_set  = function(index) return index - 1 end,
+                            key                      = "NavigatorMode"
+                        },
+                        ProviderMenu("NavigatorProvider", Waypoint_DataProvider.RouteProviders, L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_PROVIDER_DESCRIPTION"], UsesNavigatorRoute),
+                        {
+                            widgetName                     = L["CONFIG_WAYPOINTSYSTEM_GENERAL_HIDE_DISTANCE"],
+                            widgetType                     = Settings_Enum.WidgetType.Range,
+                            widgetRange_min                = 0,
+                            widgetRange_max                = 100,
+                            widgetRange_step               = 1,
+                            widgetRange_textFormattingFunc = FormatDistance,
+                            showWhen                       = UsesNavigatorRoute,
+                            indent                         = 1,
+                            key                            = "NavigatorHideDistance"
                         }
                     }
                 }
@@ -349,21 +433,20 @@ do -- Schema
                             widgetType        = Settings_Enum.WidgetType.CheckButton,
                             key               = "PathfindingEnabled"
                         },
+                        ProviderMenu("PathfindingProvider", Navigation.PathProviders, L["CONFIG_NAVIGATION_PATHFINDING_PROVIDER_DESCRIPTION"], function()
+                            return Config.DBGlobal:GetVariable("PathfindingEnabled") == true
+                        end, OnPathProviderSelected)
+                    }
+                },
+                {
+                    widgetName = L["PATHLAB"],
+                    widgetType = Settings_Enum.WidgetType.Container,
+                    showWhen   = function() return Config.DBGlobal:GetVariable("PathfindingProvider") == env.Enum.PathProvider.Pathlab and Navigation:IsEnabled() end,
+                    children   = {
                         {
-                            widgetName               = L["CONFIG_NAVIGATION_PATHFINDING_PROVIDER"],
-                            widgetType               = Settings_Enum.WidgetType.SelectionMenu,
-                            widgetSelectionMenu_data = function()
-                                return Navigation:GetAvailablePathProviderNames()
-                            end,
-                            widgetSelectionMenu_get  = function(value)
-                                return Navigation:GetAvailablePathProviderVisibleIndex(Config.DBGlobal:GetVariable("PathfindingProvider"))
-                            end,
-                            widgetSelectionMenu_set  = function(index)
-                                return Navigation:GetAvailablePathProviderID(index)
-                            end,
-                            showWhen                 = function() return Config.DBGlobal:GetVariable("PathfindingEnabled") == true end,
-                            key                      = "PathfindingProvider",
-                            indent                   = 1
+                            widgetName = L["CONFIG_NAVIGATION_PATHLAB_HIDE_STATUS"],
+                            widgetType = Settings_Enum.WidgetType.CheckButton,
+                            key        = "PathlabHideStatus"
                         }
                     }
                 }
@@ -591,7 +674,7 @@ do -- Schema
                 {
                     widgetName = L["CONFIG_APPEARANCE_NAVIGATOR"],
                     widgetType = Settings_Enum.WidgetType.Container,
-                    showWhen   = function() return Config.DBGlobal:GetVariable("NavigatorShow") == true end,
+                    showWhen   = function() return Config.DBGlobal:GetVariable("NavigatorMode") ~= Waypoint_Enum.NavigatorMode.None end,
                     children   = {
                         {
                             widgetName = L["CONFIG_APPEARANCE_NAVIGATOR_SHOWCONTEXTICON"],
@@ -1172,7 +1255,7 @@ do -- Schema
         {
             widgetName = L["CONFIG_EXTENSIONS"],
             widgetType = Settings_Enum.WidgetType.Tab,
-            showWhen   = function() return IsAddOnLoaded("TomTom") or IsAddOnLoaded("Mapzeroth") or IsAddOnLoaded("RXPGuides") or IsAddOnLoaded("ZygorGuidesViewer") or IsAddOnLoaded("ZygorGuidesViewerForever") or IsAddOnLoaded("DugisGuideViewerZ") or IsAddOnLoaded("APR") or IsAddOnLoaded("SilverDragon") end,
+            showWhen   = function() return IsAddOnLoaded("TomTom") or IsAddOnLoaded("Mapzeroth") or IsAddOnLoaded("RXPGuides") or IsAddOnLoaded("ZygorGuidesViewer") or IsAddOnLoaded("ZygorGuidesViewerForever") or IsAddOnLoaded("Polestar") or IsAddOnLoaded("DugisGuideViewerZ") or IsAddOnLoaded("APR") or IsAddOnLoaded("SilverDragon") end,
             children   = {
                 {
                     widgetName = L["CONFIG_EXTENSIONS_TOMTOMSUPPORT"],
@@ -1254,6 +1337,30 @@ do -- Schema
                             widgetType        = Settings_Enum.WidgetType.CheckButton,
                             key               = "ZygorAutoReplaceWaypoint",
                             showWhen          = function() return Config.DBGlobal:GetVariable("ZygorSupportEnabled") == true end,
+                            indent            = 1
+                        }
+                    }
+                },
+                {
+                    widgetName = L["CONFIG_EXTENSIONS_POLESTARSUPPORT"],
+                    widgetType = Settings_Enum.WidgetType.Container,
+                    showWhen   = function() return IsAddOnLoaded("Polestar") end,
+                    children   = {
+                        {
+                            widgetName        = L["CONFIG_EXTENSIONS_POLESTARSUPPORT_ENABLE"],
+                            widgetDescription = Settings_Define.Descriptor{ description = L["CONFIG_EXTENSIONS_POLESTARSUPPORT_ENABLE_DESCRIPTION"] },
+                            widgetType        = Settings_Enum.WidgetType.CheckButton,
+                            key               = "PolestarSupportEnabled",
+                            set               = function(_, enabled)
+                                if enabled then PromptNavigatorProvider("Polestar") end
+                            end
+                        },
+                        {
+                            widgetName        = L["CONFIG_EXTENSIONS_POLESTARSUPPORT_AUTOREPLACEWAYPOINT"],
+                            widgetDescription = Settings_Define.Descriptor{ description = L["CONFIG_EXTENSIONS_POLESTARSUPPORT_AUTOREPLACEWAYPOINT_DESCRIPTION"] },
+                            widgetType        = Settings_Enum.WidgetType.CheckButton,
+                            key               = "PolestarAutoReplaceWaypoint",
+                            showWhen          = function() return Config.DBGlobal:GetVariable("PolestarSupportEnabled") == true end,
                             indent            = 1
                         }
                     }

@@ -10,16 +10,22 @@ local Utils_Formatting = env.modules:Import("packages\\utils\\formatting")
 local UIAnim = env.modules:Import("packages\\ui-anim")
 local SharedUtil = env.modules:Import("@\\SharedUtil")
 local MapPin = env.modules:Import("@\\MapPin")
+local Waypoint_DataProvider = env.modules:Import("@\\Waypoint\\DataProvider")
 local Waypoint_Director = env.modules:Import("@\\Waypoint\\Director")
 local Waypoint_ArrivalTime = env.modules:Import("@\\Waypoint\\ArrivalTime")
 local Waypoint_Enum = env.modules:Import("@\\Waypoint\\Enum")
 local Waypoint_Cache = env.modules:Import("@\\Waypoint\\Cache")
 local Waypoint = env.modules:New("@\\Waypoint")
 
-local CreateVector2D = CreateVector2D
 local Vector2D_CalculateAngleBetween = Vector2D_CalculateAngleBetween
 local GetCameraZoom = GetCameraZoom
+local GetPlayerFacing = GetPlayerFacing
+local issecretvalue = issecretvalue
 local abs = math.abs
+local atan2 = math.atan2
+local cos = math.cos
+local exp = math.exp
+local sin = math.sin
 local sqrt = math.sqrt
 local pi = math.pi
 
@@ -535,8 +541,10 @@ WUIPinpointFrame:OnLoad()
 
 
 local NavigatorMixin = {}
+local NavigatorMode = Waypoint_Enum.NavigatorMode
 
-local UP_VECTOR = CreateVector2D(0, 1)
+local ROUTE_UPDATE_INTERVAL = 0.2
+local ROUTE_TURN_SPEED = 9
 local MIN_ZOOM = 12
 local ROTATION_THRESHOLD = 0.01
 local POSITION_THRESHOLD = 1
@@ -547,35 +555,67 @@ local function GetCenterScreenPoint()
     return centerX / scale, centerY / scale
 end
 
+local function GetFacing()
+    local facing = GetPlayerFacing()
+    if issecretvalue and issecretvalue(facing) then return end
+    return facing
+end
+
+local function GetDestinationDirection()
+    if not Waypoint.navFrame then return end
+    local navX, navY = Waypoint.navFrame:GetCenter()
+    if not navX or not navY then return end
+    local centerX, centerY = GetCenterScreenPoint()
+    return navX - centerX, navY - centerY
+end
+
+local function GetRouteBearing(provider, hideDistance)
+    local north, west, destinationNorth, destinationWest = provider.GetDirection()
+    if destinationNorth and destinationWest then
+        if destinationNorth * destinationNorth + destinationWest * destinationWest <= hideDistance * hideDistance then return nil, true end
+        if not north or not west or (north == 0 and west == 0) then
+            north, west = destinationNorth, destinationWest
+        end
+    end
+    if north and west and (north ~= 0 or west ~= 0) then return atan2(west, north) end
+end
+
+local function GetNavigatorTarget(provider)
+    if not Waypoint_Director.ShouldShowInCurrentLocation() then return end
+    local hideDistance = Config.DBGlobal:GetVariable("NavigatorHideDistance")
+    if provider and GetFacing() then
+        local success, bearing, nearDestination = pcall(GetRouteBearing, provider, hideDistance)
+        if success and (bearing or nearDestination) then return bearing end
+    end
+
+    if Waypoint_Director.GetNavigationMode() == Waypoint_Enum.NavigationMode.Hidden or Waypoint_Director.IsSuperTrackedTargetIgnored() then return end
+    local distance = Waypoint_Cache.Get("distance")
+    if issecretvalue and issecretvalue(distance) then return end
+    if Waypoint.navFrame and distance and distance > hideDistance then return nil, true end
+end
+
 function NavigatorMixin:OnLoad()
-    self.savedZoom = nil
-    self.savedDistance = nil
-    self.savedArrowVector = CreateVector2D(0, 0)
-    self.savedMajorAxisSquared = nil
-    self.savedMinorAxisSquared = nil
-    self.savedAxesMultiplied = nil
-    self.centerScreenX = 0
-    self.centerScreenY = 0
-    self.lastNavX = nil
-    self.lastNavY = nil
-    self.isUpdateNeeded = false
-    self.targetPositionX = 0
-    self.targetPositionY = 0
     self.currentPositionX = 0
     self.currentPositionY = 0
-    self.targetAngle = 0
     self.currentAngle = 0
 
     self:SetScript("OnUpdate", self.OnUpdate)
-    SavedVariables.OnChange("WaypointDB_Global", "NavigatorDistance", function() self:Update(true) end)
-    SavedVariables.OnChange("WaypointDB_Global", "NavigatorDynamicDistance", function() self:Update(true) end)
+
+    local function UpdateMode() self:UpdateMode() end
+    CallbackRegistry.Add("WoWClient.OnPlayerLogin", UpdateMode)
+    SavedVariables.OnChange("WaypointDB_Global", "NavigatorMode", UpdateMode)
+    SavedVariables.OnChange("WaypointDB_Global", "NavigatorProvider", UpdateMode)
     SavedVariables.OnChange("WaypointDB_Global", "NavigatorShowContextIcon", function() self:UpdateContextIcon() end)
     SavedVariables.OnChange("WaypointDB_Global", "NavigatorShowArrow", function() self:UpdateArrowVisibility() end)
     SavedVariables.OnChange("WaypointDB_Global", "NavigatorScale", function() self:UpdateSize() end)
     SavedVariables.OnChange("WaypointDB_Global", "NavigatorArrowScale", function() self:UpdateArrowSize() end)
     SavedVariables.OnChange("WaypointDB_Global", "NavigatorAlpha", function() self:UpdateOpacity() end)
     CallbackRegistry.Add("Preload.DatabaseReady", function()
-        self:UpdateContextIcon(); self:UpdateArrowVisibility(); self:UpdateSize(); self:UpdateArrowSize(); self:UpdateOpacity()
+        self:UpdateContextIcon()
+        self:UpdateArrowVisibility()
+        self:UpdateSize()
+        self:UpdateArrowSize()
+        self:UpdateOpacity()
     end)
 end
 
@@ -587,69 +627,142 @@ function NavigatorMixin:UpdateArrowVisibility()
     self.Arrow:SetShown(Config.DBGlobal:GetVariable("NavigatorShowArrow"))
 end
 
-function NavigatorMixin:OnUpdate()
-    if not Waypoint.navFrame then return end
-    self:Update()
-end
+function NavigatorMixin:UpdateVisibility()
+    local show = self.routeBearing ~= nil or self.useDestination == true
+    if self.mode == NavigatorMode.Destination then
+        show = Waypoint_Director.GetNavigationMode() == Waypoint_Enum.NavigationMode.Navigator and not Waypoint_Director.IsSuperTrackedTargetIgnored()
+    end
+    if self.navigatorShown == show then return end
 
-function NavigatorMixin:Update(forceUpdate)
-    self:UpdateInfo()
-    if self.isUpdateNeeded or forceUpdate then
-        local needPositionUpdate = self:UpdatePosition()
-        local needRotationUpdate = self:UpdateArrow()
-        self.isUpdateNeeded = (needPositionUpdate or needRotationUpdate)
+    self.navigatorShown = show
+    if show then
+        self.routeAngle = nil
+        self.currentPositionX, self.currentPositionY = 0, 0
+        self:OnUpdate()
+        CallbackRegistry.Trigger("WaypointAnimation.NavigatorShow")
+    else
+        CallbackRegistry.Trigger("WaypointAnimation.NavigatorHide")
     end
 end
 
-function NavigatorMixin:UpdatePosition()
-    if not Waypoint.navFrame then return false end
+function NavigatorMixin:UpdateRoute()
+    self.routeBearing, self.useDestination = GetNavigatorTarget(self.routeProvider)
+    self:UpdateVisibility()
+end
 
-    local navX, navY = Waypoint.navFrame:GetCenter()
-    local posX = navX - self.centerScreenX
-    local posY = navY - self.centerScreenY
+function NavigatorMixin:UpdateMode()
+    if self.routeTicker then
+        self.routeTicker:Cancel()
+        self.routeTicker = nil
+    end
+
+    self.mode = Config.DBGlobal:GetVariable("NavigatorMode")
+    self.routeBearing = nil
+    self.useDestination = nil
+    self.routeAngle = nil
+    self.routeProvider = nil
+    if self.mode == NavigatorMode.Route then
+        self:SetIcon(Waypoint_DataProvider.GetContextIconTextureForRedirect())
+        self:UpdateRouteColor()
+        self.routeProvider = Waypoint_DataProvider.GetRouteProvider()
+        self.routeTicker = C_Timer.NewTicker(ROUTE_UPDATE_INTERVAL, function() self:UpdateRoute() end)
+        return self:UpdateRoute()
+    elseif self.mode == NavigatorMode.Destination and Waypoint.cachedContextIcon then
+        self:SetIcon(Waypoint.cachedContextIcon)
+        local tintColor, recolor = Waypoint.GetTintColorInfo(Waypoint.cachedContextIcon)
+        self:SetTint(tintColor)
+        self:SetIconRecolor(recolor)
+    end
+
+    self:UpdateVisibility()
+end
+
+function NavigatorMixin:GetDirection(elapsed)
+    if self.mode == NavigatorMode.Route then
+        local target
+        if self.useDestination then
+            local x, y = GetDestinationDirection()
+            if not x or (x == 0 and y == 0) then return end
+            target = atan2(-x, y)
+        elseif self.routeBearing then
+            local facing = GetFacing()
+            if not facing then return end
+            target = self.routeBearing - facing
+        else
+            return
+        end
+        if not self.routeAngle or not elapsed then
+            self.routeVelocity = 0
+        else
+            local delta = (target - self.routeAngle + pi) % (2 * pi) - pi
+            if abs(delta) < 0.0001 and abs(self.routeVelocity) < 0.001 then
+                self.routeVelocity = 0
+            else
+                local decay = exp(-ROUTE_TURN_SPEED * elapsed)
+                local offset = (self.routeVelocity - ROUTE_TURN_SPEED * delta) * elapsed
+                target = target + (offset - delta) * decay
+                self.routeVelocity = (self.routeVelocity - ROUTE_TURN_SPEED * offset) * decay
+            end
+        end
+        self.routeAngle = target
+        return -sin(target), cos(target)
+    end
+    if self.mode == NavigatorMode.Destination then return GetDestinationDirection() end
+end
+
+function NavigatorMixin:OnUpdate(elapsed)
+    local x, y = self:GetDirection(elapsed)
+    if not x or (x == 0 and y == 0) then return end
+
+    self:UpdateInfo()
+    if elapsed and not self.isUpdateNeeded and x == self.lastNavX and y == self.lastNavY then return end
+
+    self.lastNavX, self.lastNavY = x, y
+    local needPositionUpdate = self:UpdatePosition(x, y)
+    local needRotationUpdate = self:UpdateArrow(x, y)
+    self.isUpdateNeeded = needPositionUpdate or needRotationUpdate
+end
+
+function NavigatorMixin:UpdatePosition(posX, posY)
     local denominator = sqrt(self.savedMajorAxisSquared * posY * posY + self.savedMinorAxisSquared * posX * posX)
 
     if denominator == 0 then return false end
 
     local ratio = self.savedAxesMultiplied / denominator
-    self.targetPositionX = posX * ratio
-    self.targetPositionY = posY * ratio
+    local targetPositionX, targetPositionY = posX * ratio, posY * ratio
 
     -- Initialize position on first run to prevent origin snap
-    if self.currentPositionX == 0 and self.currentPositionY == 0 then
-        self.currentPositionX = self.targetPositionX
-        self.currentPositionY = self.targetPositionY
+    if self.mode == NavigatorMode.Route or (self.currentPositionX == 0 and self.currentPositionY == 0) then
+        self.currentPositionX = targetPositionX
+        self.currentPositionY = targetPositionY
     else
         -- Interpolate
-        self.currentPositionX = self.currentPositionX + (self.targetPositionX - self.currentPositionX) / 3
-        self.currentPositionY = self.currentPositionY + (self.targetPositionY - self.currentPositionY) / 3
+        self.currentPositionX = self.currentPositionX + (targetPositionX - self.currentPositionX) / 3
+        self.currentPositionY = self.currentPositionY + (targetPositionY - self.currentPositionY) / 3
     end
 
     self:ClearAllPoints()
     self:SetPoint("CENTER", WorldFrame, "CENTER", self.currentPositionX, self.currentPositionY)
 
-    local deltaX = self.targetPositionX - self.currentPositionX
-    local deltaY = self.targetPositionY - self.currentPositionY
+    local deltaX = targetPositionX - self.currentPositionX
+    local deltaY = targetPositionY - self.currentPositionY
     return (abs(deltaX) > POSITION_THRESHOLD) or (abs(deltaY) > POSITION_THRESHOLD)
 end
 
-function NavigatorMixin:UpdateArrow()
-    if not Waypoint.navFrame then return false end
-
-    local navX, navY = Waypoint.navFrame:GetCenter()
-    self.savedArrowVector:SetXY(navX - self.centerScreenX, navY - self.centerScreenY)
-
-    local targetAngle = -Vector2D_CalculateAngleBetween(self.savedArrowVector.x, self.savedArrowVector.y, UP_VECTOR.x, UP_VECTOR.y)
+function NavigatorMixin:UpdateArrow(x, y)
+    local targetAngle = -Vector2D_CalculateAngleBetween(x, y, 0, 1)
     local angleDiff = (targetAngle - self.currentAngle + pi) % (2 * pi) - pi
 
-    if abs(angleDiff) > ROTATION_THRESHOLD then
-        self.currentAngle = self.currentAngle + angleDiff / 2
+    if self.mode == NavigatorMode.Destination and abs(angleDiff) > ROTATION_THRESHOLD then
+        angleDiff = angleDiff / 2
+        self.currentAngle = self.currentAngle + angleDiff
     else
         self.currentAngle = targetAngle
+        angleDiff = 0
     end
 
     self.ArrowTexture:SetRotation(self.currentAngle)
-    return abs((targetAngle - self.currentAngle + pi) % (2 * pi) - pi) > ROTATION_THRESHOLD
+    return abs(angleDiff) > ROTATION_THRESHOLD
 end
 
 function NavigatorMixin:UpdateInfo()
@@ -667,17 +780,7 @@ function NavigatorMixin:UpdateInfo()
         self.savedZoom = zoom
         self.savedDistance = Settings_NavigatorDistance
         self:SetEllipticalRadii(major, minor)
-    end
-
-    self.centerScreenX, self.centerScreenY = GetCenterScreenPoint()
-
-    if Waypoint.navFrame then
-        local navX, navY = Waypoint.navFrame:GetCenter()
-        if navX ~= self.lastNavX or navY ~= self.lastNavY then
-            self.lastNavX = navX
-            self.lastNavY = navY
-            self.isUpdateNeeded = true
-        end
+        self.isUpdateNeeded = true
     end
 end
 
@@ -710,6 +813,12 @@ end
 function NavigatorMixin:SetTint(color)
     self.ContextIcon:SetTint(color)
     self.ArrowTexture:SetColor(color)
+end
+
+function NavigatorMixin:UpdateRouteColor()
+    local color = Config.DBGlobal:GetVariable("CustomColor") and Waypoint.ResolveColorIntegrity(Config.DBGlobal:GetVariable("CustomColorOther"))
+    self:SetTint(color or env.Enum.ColorRGB01.Other)
+    self:SetIconRecolor(true)
 end
 
 function NavigatorMixin:SetEllipticalRadii(major, minor)
@@ -852,6 +961,7 @@ function Waypoint.GetTintColorInfo(ContextIconTexture)
 end
 
 function Waypoint.UpdateColor()
+    if WUINavigatorFrame.mode == NavigatorMode.Route then WUINavigatorFrame:UpdateRouteColor() end
     if not Waypoint.cachedContextIcon then return end
 
     local tintColor, recolor, beamColor = Waypoint.GetTintColorInfo(Waypoint.cachedContextIcon)
@@ -860,8 +970,10 @@ function Waypoint.UpdateColor()
     WUIWaypointFrame:SetIconRecolor(recolor)
     WUIPinpointFrame:SetTint(tintColor)
     WUIPinpointFrame:SetIconRecolor(recolor)
-    WUINavigatorFrame:SetTint(tintColor)
-    WUINavigatorFrame:SetIconRecolor(recolor)
+    if WUINavigatorFrame.mode == NavigatorMode.Destination then
+        WUINavigatorFrame:SetTint(tintColor)
+        WUINavigatorFrame:SetIconRecolor(recolor)
+    end
 
     CallbackRegistry.Trigger("Waypoint.UpdateColor", tintColor, recolor)
 end
@@ -902,7 +1014,10 @@ end
 function Waypoint.HideAllFrames()
     WUIWaypointFrame:Hide()
     WUIPinpointFrame:Hide()
-    WUINavigatorFrame:Hide()
+    if WUINavigatorFrame.mode ~= NavigatorMode.Route then
+        WUINavigatorFrame.navigatorShown = false
+        WUINavigatorFrame:Hide()
+    end
 end
 
 function Waypoint.HideMainFrame()
@@ -919,32 +1034,19 @@ function Waypoint.ShowMainFrame()
     if WUIPinpointFrame:IsShown() then
         CallbackRegistry.Trigger("WaypointAnimation.PinpointShow")
     end
-    if WUINavigatorFrame:IsShown() then
+    if WUINavigatorFrame.navigatorShown then
         CallbackRegistry.Trigger("WaypointAnimation.NavigatorShow")
     end
 end
 
-function Waypoint.UpdateFrameVisibility(event, mode)
-    local showNavigator = Config.DBGlobal:GetVariable("NavigatorShow")
+function Waypoint.UpdateFrameVisibility()
+    local mode = Waypoint_Director.GetNavigationMode()
     Waypoint.cachedMode = mode
 
-    if Waypoint_Director.IsSuperTrackedTargetIgnored() or mode == Waypoint_Enum.NavigationMode.Hidden then
-        CallbackRegistry.Trigger("WaypointAnimation.WaypointHide")
-        CallbackRegistry.Trigger("WaypointAnimation.PinpointHide")
-        CallbackRegistry.Trigger("WaypointAnimation.NavigatorHide")
-    elseif mode == Waypoint_Enum.NavigationMode.Waypoint then
-        CallbackRegistry.Trigger("WaypointAnimation.WaypointShow")
-        CallbackRegistry.Trigger("WaypointAnimation.PinpointHide")
-        CallbackRegistry.Trigger("WaypointAnimation.NavigatorHide")
-    elseif mode == Waypoint_Enum.NavigationMode.Pinpoint then
-        CallbackRegistry.Trigger("WaypointAnimation.WaypointHide")
-        CallbackRegistry.Trigger("WaypointAnimation.PinpointShow")
-        CallbackRegistry.Trigger("WaypointAnimation.NavigatorHide")
-    elseif mode == Waypoint_Enum.NavigationMode.Navigator and showNavigator then
-        CallbackRegistry.Trigger("WaypointAnimation.WaypointHide")
-        CallbackRegistry.Trigger("WaypointAnimation.PinpointHide")
-        CallbackRegistry.Trigger("WaypointAnimation.NavigatorShow")
-    end
+    if Waypoint_Director.IsSuperTrackedTargetIgnored() then mode = Waypoint_Enum.NavigationMode.Hidden end
+    CallbackRegistry.Trigger(mode == Waypoint_Enum.NavigationMode.Waypoint and "WaypointAnimation.WaypointShow" or "WaypointAnimation.WaypointHide")
+    CallbackRegistry.Trigger(mode == Waypoint_Enum.NavigationMode.Pinpoint and "WaypointAnimation.PinpointShow" or "WaypointAnimation.PinpointHide")
+    if WUINavigatorFrame.mode == NavigatorMode.Destination then WUINavigatorFrame:UpdateVisibility() end
 
     Waypoint.UnblockTransition()
 end
@@ -969,7 +1071,7 @@ function Waypoint.UpdateContext()
 
     WUIWaypointFrame:SetIcon(Waypoint.cachedContextIcon)
     WUIPinpointFrame:SetIcon(Waypoint.cachedContextIcon)
-    WUINavigatorFrame:SetIcon(Waypoint.cachedContextIcon)
+    if WUINavigatorFrame.mode == NavigatorMode.Destination then WUINavigatorFrame:SetIcon(Waypoint.cachedContextIcon) end
 
     Waypoint.UpdateColor()
     WUIWaypointFrame:UpdateText()
@@ -982,9 +1084,8 @@ CallbackRegistry.Add("Waypoint_DataProvider.NavFrameObtained", Waypoint.UpdateAn
 CallbackRegistry.Add("Waypoint_DataProvider.CacheRealtime", Waypoint.UpdateRealtime)
 CallbackRegistry.Add("Waypoint.HideAllFrames", Waypoint.HideAllFrames)
 CallbackRegistry.Add("Waypoint.NavigationModeChanged", Waypoint.UpdateFrameVisibility)
-CallbackRegistry.Add("Waypoint.IgnoreSuperTrackedTarget", function() Waypoint.UpdateFrameVisibility("Waypoint.IgnoreSuperTrackedTarget", Waypoint_Director.navigationMode) end)
+CallbackRegistry.Add("Waypoint.IgnoreSuperTrackedTarget", Waypoint.UpdateFrameVisibility)
 CallbackRegistry.Add("Waypoint.ContextUpdate", Waypoint.UpdateContext, 10)
-SavedVariables.OnChange("WaypointDB_Global", "NavigatorShow", function() Waypoint.UpdateFrameVisibility(Waypoint_Director:GetNavigationMode()) end)
 SavedVariables.OnChange("WaypointDB_Global", "PinpointInfo", Waypoint.UpdateContext)
 SavedVariables.OnChange("WaypointDB_Global", "PinpointInfoExtended", Waypoint.UpdateContext)
 
@@ -1170,8 +1271,6 @@ do --Animation
         waypointAwaitOutro = false
         pinpointAwaitIntro = true
         pinpointAwaitOutro = false
-
-        Waypoint.UpdateFrameVisibility(Waypoint_Director:GetNavigationMode())
     end
     CallbackRegistry.Add("WaypointAnimation.New", Waypoint.New)
 end
@@ -1199,10 +1298,13 @@ do -- Right-click WUI frames to clear tracking
     local useRightClickToClear = nil
     local frames = { WUIWaypointFrame, WUIPinpointFrame, WUINavigatorFrame }
 
+    local function CanClearDestination(frame)
+        return useRightClickToClear and (frame ~= WUINavigatorFrame or Config.DBGlobal:GetVariable("NavigatorMode") == NavigatorMode.Destination)
+    end
+
     local function UpdateMouseEvents()
-        local propagate = (not useRightClickToClear)
         for _, f in ipairs(frames) do
-            f:AwaitSetPropagateMouseClicks(propagate)
+            f:AwaitSetPropagateMouseClicks(not CanClearDestination(f))
         end
     end
 
@@ -1212,11 +1314,12 @@ do -- Right-click WUI frames to clear tracking
     end
 
     SavedVariables.OnChange("WaypointDB_Global", "RightClickToClear", UpdateInfo)
+    SavedVariables.OnChange("WaypointDB_Global", "NavigatorMode", UpdateMouseEvents)
     CallbackRegistry.Add("Preload.DatabaseReady", UpdateInfo)
 
     local function BindRightClickClear(f)
         f:SetScript("OnMouseDown", function(_, button)
-            if useRightClickToClear and button == "RightButton" then
+            if button == "RightButton" and CanClearDestination(f) then
                 MapPin:ClearDestination()
             end
         end)

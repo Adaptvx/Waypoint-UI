@@ -541,7 +541,7 @@ end
 
 do -- Selection Menu
     local function SelectionMenu_Refresh(self, force)
-        if not force and HasDBKeyValueChanged(self) == false then return end
+        if not HasDBKeyValueChanged(self) and not force then return end
 
         local selectionMenuData = self.__selectionMenuData
         if selectionMenuData then
@@ -564,8 +564,7 @@ do -- Selection Menu
             value = widget.__selectionMenuSetFunc(value)
         end
 
-        if widget.__lastValue == value then return end
-        widget.__lastValue = value
+        if widget:GetLocalValue() == value then return end
 
         widget:SetLocalValue(value)
         widget:PushLocalValueToDBKey()

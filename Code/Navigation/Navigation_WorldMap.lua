@@ -27,7 +27,6 @@ local IsSuperTrackingAnything = C_SuperTrack.IsSuperTrackingAnything
 local IsSuperTrackingUserWaypoint = C_SuperTrack.IsSuperTrackingUserWaypoint
 local SetUserWaypoint = C_Map.SetUserWaypoint
 local GetUserWaypoint = C_Map.GetUserWaypoint
-local ClearUserWaypoint = C_Map.ClearUserWaypoint
 local GetBestMapForUnit = C_Map.GetBestMapForUnit
 local HasUserWaypoint = C_Map.HasUserWaypoint
 local GetTitleForQuestID = C_QuestLog.GetTitleForQuestID
@@ -66,22 +65,6 @@ do
         end
     end
 
-    function WorldMapUtil.CopySnapshot(source)
-        wipe(Snapshot)
-        if not source then return end
-
-        Snapshot.name = source.name
-        Snapshot.questID = source.questID
-        Snapshot.normalizedX = source.normalizedX
-        Snapshot.normalizedY = source.normalizedY
-        Snapshot.mapID = source.mapID
-        Snapshot.fromWUI = source.fromWUI
-        Snapshot.pinTemplate = source.pinTemplate
-        Snapshot.metadata = source.metadata
-        Snapshot.iconTexture = source.iconTexture
-        Snapshot.userNavigation = source.userNavigation
-    end
-
     function WorldMapUtil.IsCurrentWaypoint(mapID, x, y)
         if not mapID or not x or not y or not HasUserWaypoint() then return false end
 
@@ -115,26 +98,16 @@ do
             return restoredNavigation ~= nil
         end
 
-        local mapID = (userNavigation and userNavigation.mapID) or target.mapID
-        local x = (userNavigation and userNavigation.x) or target.normalizedX
-        local y = (userNavigation and userNavigation.y) or target.normalizedY
-        local resolvedMapID, pos, mapPoint = MapPin.CreateUserWaypointPoint(mapID, x, y, true)
+        local resolvedMapID, pos, mapPoint = MapPin.CreateUserWaypointPoint(target.mapID, target.normalizedX, target.normalizedY, true)
         if not resolvedMapID or not pos or not mapPoint then return false end
 
         local restoredNavigation = MapPin.SetUserNavigation({
-            name             = (userNavigation and userNavigation.name) or target.name,
-            mapID            = resolvedMapID,
-            x                = pos.x,
-            y                = pos.y,
-            fromWUI          = not userNavigation or userNavigation.fromWUI ~= false,
-            flags            = userNavigation and userNavigation.flags,
-            iconTexture      = (userNavigation and userNavigation.iconTexture) or target.iconTexture,
-            iconType         = userNavigation and userNavigation.iconType,
-            r                = userNavigation and userNavigation.r,
-            g                = userNavigation and userNavigation.g,
-            b                = userNavigation and userNavigation.b,
-            requestRecolor   = userNavigation and userNavigation.requestRecolor,
-            stripCoordinates = userNavigation and userNavigation.stripCoordinates
+            name        = target.name,
+            mapID       = resolvedMapID,
+            x           = pos.x,
+            y           = pos.y,
+            fromWUI     = true,
+            iconTexture = target.iconTexture
         })
         MapPin.SuppressNextUserNavigationValidation(restoredNavigation)
 
@@ -179,17 +152,7 @@ do
         local owner = self.__wuiNavigationDestinationOwner
         if button == "LeftButton" and owner and owner.HasPath and owner:HasPath() and Navigation_WorldMap:SearchForDestinationPin() == self then
             if IsControlKeyDown() then return end
-            Navigation_WorldMap:AbortPathfindingFromDestinationPin(owner)
-        end
-    end
-
-    function WorldMapUtil.SuppressOwnerNativeWaypointSuperTracking(owner)
-        if not owner then return end
-
-        if owner.SuppressNativeWaypointSuperTrackingChanged then
-            owner:SuppressNativeWaypointSuperTrackingChanged()
-        elseif owner.SuppressSuperTrackingChanged then
-            owner:SuppressSuperTrackingChanged()
+            owner:AbortPathfindingFromPin()
         end
     end
 end
@@ -214,7 +177,7 @@ function Navigation_WorldMap:GetSuperTrackedMetadata()
         return metadata
     end
 
-    local questID = GetSuperTrackedQuestID()
+    local questID = self:GetSuperTrackedQuestID()
     if questID then
         metadata.pinType = Navigation_Preload.Enum.SuperTrackedPinType.Quest
         metadata.questID = questID
@@ -318,10 +281,6 @@ function Navigation_WorldMap:FindSuperTrackedPin(metadata)
     if IsSuperTrackingUserWaypoint() then
         return self:FindSuperTrackedUserWaypointPin()
     end
-end
-
-function Navigation_WorldMap:GetSuperTrackedPin(metadata)
-    return self:FindSuperTrackedPin(metadata)
 end
 
 function Navigation_WorldMap:GetPinQuestID(pin)
@@ -522,7 +481,7 @@ end
 function Navigation_WorldMap:GetTrackedDestinationState(pin, metadata)
     local pinType = metadata and metadata.pinType or nil
 
-    local questID = self:GetPinQuestID(pin)
+    local questID = self:GetPinQuestID(pin) or (metadata and metadata.questID)
     local name = self:GetPinName(pin, questID)
     local pinName = GetSuperTrackedItemName()
     local mapID, normalizedX, normalizedY = self:GetPinMapPosition(pin)
@@ -596,10 +555,6 @@ function Navigation_WorldMap:SetPinHighlight(pin, active)
     end
 end
 
-function Navigation_WorldMap:SetDestinationPinSnapshot(source)
-    WorldMapUtil.CopySnapshot(source)
-end
-
 function Navigation_WorldMap:GetDestinationPinSnapshot()
     return Snapshot
 end
@@ -623,58 +578,40 @@ function Navigation_WorldMap:CaptureDestinationPinSnapshot(owner, destination)
 end
 
 function Navigation_WorldMap:ClearDestinationPinSnapshot()
-    local destinationPin = self:SearchForDestinationPin(Snapshot)
+    local destinationPin = self:SearchForDestinationPin()
 
     self:SetPinHighlight(destinationPin, false)
     wipe(Snapshot)
 end
 
-function Navigation_WorldMap:SearchForDestinationPin(snapshot)
-    snapshot = snapshot or Snapshot
-    if snapshot and snapshot.userNavigation then
+function Navigation_WorldMap:SearchForDestinationPin()
+    if Snapshot.userNavigation then
         local pin = MapPinFrame:GetUserNavigationWorldPin()
         return pin and pin:IsShown() and pin or nil
     end
 
-    if snapshot and snapshot.pinTemplate then
-        return self:FindShownPinByTemplate(snapshot.pinTemplate, function(pin)
-            if pin.pinTemplate ~= snapshot.pinTemplate then return false end
+    if Snapshot.pinTemplate then
+        return self:FindShownPinByTemplate(Snapshot.pinTemplate, function(pin)
+            if pin.pinTemplate ~= Snapshot.pinTemplate then return false end
 
-            if self:IsUserWaypointSnapshot(snapshot) then
+            if self:IsUserWaypointSnapshot(Snapshot) then
                 local userNavigation, mapID, normalizedX, normalizedY = self:GetTrackedUserWaypointState(pin)
-                return self:DoesUserWaypointMatchSnapshot(snapshot, userNavigation, mapID, normalizedX, normalizedY)
+                return self:DoesUserWaypointMatchSnapshot(Snapshot, userNavigation, mapID, normalizedX, normalizedY)
             end
 
             local questID = self:GetPinQuestID(pin)
             local name = self:GetPinName(pin, questID)
-            return (snapshot.name and name == snapshot.name) or (snapshot.questID and questID == snapshot.questID)
+            return (Snapshot.name and name == Snapshot.name) or (Snapshot.questID and questID == Snapshot.questID)
         end)
     end
 end
 
 function Navigation_WorldMap:SuperTrackDestination(owner)
-    local destinationPin = self:GetDestinationPinSnapshot()
-    if not destinationPin then return end
+    local isUserWaypoint = self:IsUserWaypointSnapshot(Snapshot)
+    if isUserWaypoint and owner then owner:SuppressNativeWaypointSuperTrackingChanged() end
 
-    local metadata = destinationPin.metadata
-    if not metadata then return end
-
-    local pinType = metadata.pinType
-    if not pinType then return end
-
-    if pinType == Navigation_Preload.Enum.SuperTrackedPinType.MapPin then
-        SetSuperTrackedMapPin(metadata.type, metadata.typeID)
-    elseif pinType == Navigation_Preload.Enum.SuperTrackedPinType.Content then
-        SetSuperTrackedContent(metadata.trackableType, metadata.trackableID)
-    elseif pinType == Navigation_Preload.Enum.SuperTrackedPinType.Quest then
-        SetSuperTrackedQuestID(metadata.questID)
-    elseif pinType == Navigation_Preload.Enum.SuperTrackedPinType.Vignette then
-        SetSuperTrackedVignette(metadata.vignetteGUID)
-    elseif pinType == Navigation_Preload.Enum.SuperTrackedPinType.UserWaypoint then
-        WorldMapUtil.SuppressOwnerNativeWaypointSuperTracking(owner)
-        if not self:RestoreDestination(true) then
-            SetSuperTrackedUserWaypoint(true)
-        end
+    if not self:RestoreDestination(true) and isUserWaypoint then
+        SetSuperTrackedUserWaypoint(true)
     end
 end
 
@@ -691,18 +628,16 @@ function Navigation_WorldMap:ForceHideSuperTrackWaypoint()
     local pin = self:FindSuperTrackWaypoint()
     if not pin then return end
 
-    local shouldShow = false
-    pin:SetAlpha(shouldShow and 1 or 0)
-    pin:EnableMouse(shouldShow)
+    pin:SetAlpha(0)
+    pin:EnableMouse(false)
 end
 
-function Navigation_WorldMap:RestoreDestination(superTrack, source)
-    local target = source or Snapshot
-    local metadata = target and target.metadata or nil
+function Navigation_WorldMap:RestoreDestination(superTrack)
+    local metadata = Snapshot.metadata
     if not metadata then return false end
 
-    if self:IsUserWaypointSnapshot(target) then
-        return WorldMapUtil.RestoreUserWaypoint(target, superTrack)
+    if self:IsUserWaypointSnapshot(Snapshot) then
+        return WorldMapUtil.RestoreUserWaypoint(Snapshot, superTrack)
     elseif metadata.pinType == Navigation_Preload.Enum.SuperTrackedPinType.MapPin then
         SetSuperTrackedMapPin(metadata.type, metadata.typeID)
     elseif metadata.pinType == Navigation_Preload.Enum.SuperTrackedPinType.Content then
@@ -752,7 +687,7 @@ end
 function Navigation_WorldMap:AbortPathfindingFromDestinationPin(owner)
     if not owner then return end
 
-    WorldMapUtil.SuppressOwnerNativeWaypointSuperTracking(owner)
+    owner:SuppressNativeWaypointSuperTrackingChanged()
     owner.blockPathfinding = true
     BlockPathfindingOwner = owner
     BlockPathfindingTimer:Start(0)
@@ -768,24 +703,6 @@ function Navigation_WorldMap:AbortPathfindingFromDestinationPin(owner)
     self:UntrackDestination()
 end
 
-function Navigation_WorldMap:ClearDestinationFromDestinationPin(owner)
-    if not owner then return end
-
-    WorldMapUtil.SuppressOwnerNativeWaypointSuperTracking(owner)
-    owner.blockPathfinding = true
-    BlockPathfindingOwner = owner
-    BlockPathfindingTimer:Start(0)
-
-    MapPin.ClearDestination()
-    if owner.ClearSessionData then
-        owner:ClearSessionData()
-    end
-
-    if HasUserWaypoint() then
-        ClearUserWaypoint()
-    end
-end
-
 function Navigation_WorldMap:HookDestinationPin(pin, owner)
     if not pin then return end
 
@@ -794,10 +711,6 @@ function Navigation_WorldMap:HookDestinationPin(pin, owner)
         pin:HookScript("OnMouseUp", WorldMapUtil.DestinationPin_OnClick)
         pin.__wuiNavigationInitialized = true
     end
-end
-
-function Navigation_WorldMap:ShouldShowPathStepWaypoint()
-    return MapPin.GetPathStepWaypoint() ~= nil
 end
 
 function Navigation_WorldMap.SetPathStepWaypoint(step)

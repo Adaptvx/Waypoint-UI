@@ -17,8 +17,8 @@ local IsAddOnLoaded = C_AddOns.IsAddOnLoaded
 env.NAME = "Waypoint UI"
 env.LOGO = Path.Root .. "\\Art\\Icons\\Logo"
 env.LOGO_ALT = Path.Root .. "\\Art\\Icons\\Logo-White"
-env.VERSION_STRING = "1.7.6"
-env.VERSION_NUMBER = 010706
+env.VERSION_STRING = "1.7.7"
+env.VERSION_NUMBER = 010707
 env.DEBUG_MODE = false
 
 
@@ -59,7 +59,14 @@ do
     Enum.PathProvider = {
         None          = 1,
         FarstriderLib = 2,
-        Mapzeroth     = 3
+        Mapzeroth     = 3,
+        Pathlab       = 4
+    }
+
+    Enum.RouteProvider = {
+        None     = 1,
+        Polestar = 2,
+        Pathlab  = 3
     }
 
     Enum.ContextIconAppearance = {
@@ -126,7 +133,9 @@ do
         PinpointShowContextIcon                    = true,
         PinpointInfo                               = true,
         PinpointInfoExtended                       = true,
-        NavigatorShow                              = true,
+        NavigatorMode                              = 1,
+        NavigatorProvider                          = Enum.RouteProvider.None,
+        NavigatorHideDistance                      = 100,
         NavigatorShowContextIcon                   = true,
         NavigatorShowArrow                         = true,
         NavigatorScale                             = 1,
@@ -172,6 +181,7 @@ do
         MinimapPinPlacementEnabled                 = true,
         PathfindingEnabled                         = false,
         PathfindingProvider                        = Enum.PathProvider.None,
+        PathlabHideStatus                          = true,
         AutoTrackPlacedPinEnabled                  = true,
         AutoTrackChatLinkPinEnabled                = true,
         GuidePinAssistantEnabled                   = true,
@@ -184,6 +194,8 @@ do
         RestedXPAutoReplaceWaypoint                = true,
         ZygorSupportEnabled                        = false,
         ZygorAutoReplaceWaypoint                   = true,
+        PolestarSupportEnabled                     = false,
+        PolestarAutoReplaceWaypoint                = true,
         DugisSupportEnabled                        = true,
         DugisAutoReplaceWaypoint                   = true,
         APRSupportEnabled                          = false,
@@ -247,11 +259,6 @@ do
             migrationType = "variable",
             from          = { "profiles", "Default", "WS_PINPOINT_INFO_EXTENDED" },
             to            = "PinpointInfoExtended"
-        },
-        {
-            migrationType = "variable",
-            from          = { "profiles", "Default", "WS_NAVIGATOR" },
-            to            = "NavigatorShow"
         },
         {
             migrationType = "variable",

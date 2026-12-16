@@ -3,6 +3,7 @@
     <Script file="Navigation_Shared.lua" />
     <Script file="FarstriderLib.lua" />
     <Script file="Mapzeroth.lua" />
+    <Script file="Pathlab.lua" />
     <Script file="Navigation_Overlay.lua" />
     <Script file="Navigation_WorldMap.lua" />
     <Script file="Navigation_DataProvider.lua" />

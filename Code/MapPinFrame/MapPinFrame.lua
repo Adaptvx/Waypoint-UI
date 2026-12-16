@@ -114,11 +114,13 @@ local function SetUserNavigationTracking(superTracked)
     end
 
     if IsPathfindingEnabled() then
+        local callbacks = Navigation_DataProvider:GetProviderCallbacks()
         if superTracked then
-            MapPin.SetUserNavigationSuperTracked(true, false)
-            MapPin.SyncUserNavigationToNativeWaypoint()
+            local userNavigation = MapPin.SetUserNavigationSuperTracked(true, false)
+            if not Navigation_DataProvider:ShouldDeferNativeWaypoint(userNavigation) then MapPin.SyncUserNavigationToNativeWaypoint() end
             StartUserNavigationPath()
         else
+            if callbacks.OnUserWaypointUntracked and callbacks.OnUserWaypointUntracked() then return end
             ClearActivePathfinding({ preserveNativeDestination = true })
             MapPin.SetUserNavigationSuperTracked(false, false)
             SetSuperTrackedUserWaypoint(false)
@@ -368,21 +370,27 @@ do --Map Pin Template
         UICSharedMixin.ButtonMixin.OnClick(self, button)
     end
 
+    function MapPinFrameMixin:GetWaypointHyperlink()
+        local callbacks = Navigation_DataProvider:GetProviderCallbacks()
+        if callbacks.GetWaypointHyperlink then return callbacks.GetWaypointHyperlink(self:GetResolvedPinInfo(), self.pinID) end
+        if self.isUserNavigation or MapPin.NewUserNavigationFromPin(self.pinID, true) then return GetUserWaypointHyperlink() end
+    end
+
     function MapPinFrameMixin:HandleClick(button)
         local rightClickToClear = button == "RightButton" and DBGlobal and DBGlobal:GetVariable("RightClickToClear")
         if button ~= "LeftButton" and not rightClickToClear then return end
         if self.displayLayer == MapPinFrame_Preload.Enum.DisplayLayer.Minimap and not rightClickToClear and not IsControlKeyDown() then return end
 
-        if self.isUserNavigation then
-            if not rightClickToClear and IsModifiedClick("CHATLINK") then
-                local hyperlink = GetUserWaypointHyperlink()
-                if hyperlink then
-                    ChatFrameUtil.InsertLink(hyperlink)
-                    PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_CHAT_SHARE)
-                end
-                return
+        if not rightClickToClear and IsModifiedClick("CHATLINK") and (self.isUserNavigation or self.pinID) then
+            local hyperlink = self:GetWaypointHyperlink()
+            if hyperlink then
+                ChatFrameUtil.InsertLink(hyperlink)
+                PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_CHAT_SHARE)
             end
+            return
+        end
 
+        if self.isUserNavigation then
             if rightClickToClear or IsControlKeyDown() then
                 self:HideTooltip()
                 ClearUserNavigationPin()
@@ -406,18 +414,8 @@ do --Map Pin Template
 
         if self.isPathStepWaypoint then
             self:HideTooltip()
-            Navigation_DataProvider:AbortPathfindingFromPathStepWaypoint()
+            Navigation_DataProvider:AbortPathfindingFromPin()
             PlaySound((rightClickToClear or IsControlKeyDown()) and SOUNDKIT.UI_MAP_WAYPOINT_REMOVE or SOUNDKIT.UI_MAP_WAYPOINT_SUPER_TRACK_OFF)
-            return
-        end
-
-        if not rightClickToClear and IsModifiedClick("CHATLINK") and self.pinID then
-            local userNavigation = MapPin.NewUserNavigationFromPin(self.pinID, true)
-            local hyperlink = userNavigation and GetUserWaypointHyperlink()
-            if hyperlink then
-                ChatFrameUtil.InsertLink(hyperlink)
-                PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_CHAT_SHARE)
-            end
             return
         end
 

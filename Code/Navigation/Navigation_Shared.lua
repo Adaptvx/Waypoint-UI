@@ -5,38 +5,26 @@ local HBD = LibStub("HereBeDragons-2.0")
 
 local IsAddOnLoaded = C_AddOns.IsAddOnLoaded
 local GetAddOnEnableState = C_AddOns.GetAddOnEnableState
-local LoadAddOn = C_AddOns.LoadAddOn
+local UnitName = UnitName
 local GetBestMapForUnit = C_Map.GetBestMapForUnit
 local GetMapInfo = C_Map.GetMapInfo
 local GetPlayerMapPosition = C_Map.GetPlayerMapPosition
-local UnitName = UnitName
 local tonumber = tonumber
 local math_abs = math.abs
-local type = type
 
 
 local PATH_STEP_COMPLETION_DISTANCE = 55
 
 
-function Navigation_Shared.IsPathProviderAddonEnabled(addonName)
-    if not addonName then return true end
-    if IsAddOnLoaded(addonName) then return true end
-
-    local playerName = UnitName and UnitName("player") or nil
-    local enableState = playerName and GetAddOnEnableState(playerName, addonName) or nil
-
-    return type(enableState) ~= "number" or enableState > 0
-end
-
-function Navigation_Shared.EnsurePathProviderAddonLoaded(addonName)
-    if not addonName then return true end
-    if IsAddOnLoaded(addonName) then return true end
-    if not LoadAddOn then return false end
-
-    local success, isLoaded = pcall(LoadAddOn, addonName)
-    if success and isLoaded == true then return true end
-
-    return IsAddOnLoaded(addonName) == true
+function Navigation_Shared.IsProviderAvailable(provider)
+    if not provider then return false end
+    local addonName = provider.addonName
+    if addonName then
+        if not IsAddOnLoaded(addonName) then return false end
+        local playerName = UnitName("player")
+        if GetAddOnEnableState(addonName, playerName) == 0 then return false end
+    end
+    return not provider.IsAvailable or provider.IsAvailable() == true
 end
 
 function Navigation_Shared.IsDirectPathStep(step)
@@ -137,14 +125,13 @@ function Navigation_Shared.ShouldAdvancePathStep(step, previousPlayerMapID, play
     if Navigation_Shared.ShouldAdvancePathStepOnMapChange(step, previousPlayerMapID, playerMapID) then return true end
     if not playerX or not playerY then return false end
 
-    if step.autoAdvanceOnArrival ~= false then
-        if not step.mapID or not step.normalizedX or not step.normalizedY then return false end
-
-        local distance = Navigation_Shared.GetStepDistance(playerMapID, playerX, playerY, step.mapID, step.normalizedX, step.normalizedY)
-        return distance and distance <= PATH_STEP_COMPLETION_DISTANCE
+    local mapID, x, y = step.mapID, step.normalizedX, step.normalizedY
+    if step.autoAdvanceOnArrival == false then
+        mapID, x, y = Navigation_Shared.GetStepCompletionPosition(step)
+    elseif not mapID or not x or not y then
+        return false
     end
 
-    local completionMapID, completionNormalizedX, completionNormalizedY = Navigation_Shared.GetStepCompletionPosition(step)
-    local completionDistance = Navigation_Shared.GetStepDistance(playerMapID, playerX, playerY, completionMapID, completionNormalizedX, completionNormalizedY)
-    return completionDistance and completionDistance <= PATH_STEP_COMPLETION_DISTANCE
+    local distance = Navigation_Shared.GetStepDistance(playerMapID, playerX, playerY, mapID, x, y)
+    return distance and distance <= PATH_STEP_COMPLETION_DISTANCE
 end

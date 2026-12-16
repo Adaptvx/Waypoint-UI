@@ -3,6 +3,7 @@ local L = env.L
 local Config = env.Config
 local Path = env.modules:Import("packages\\path")
 local MapPin = env.modules:Import("@\\MapPin")
+local Navigation_Shared = env.modules:Await("@\\Navigation\\Shared")
 local SharedUtil = env.modules:Import("@\\SharedUtil")
 local CallbackRegistry = env.modules:Import("packages\\callback-registry")
 local Waypoint_ContextIcon = env.modules:Import("@\\Waypoint\\ContextIcon")
@@ -18,6 +19,16 @@ local GetQuestClassification = C_QuestInfoSystem.GetQuestClassification
 local IsComplete = C_QuestLog.IsComplete
 local IsInsideQuestBlob = C_Minimap.IsInsideQuestBlob
 local GetNeighborhoodMapData = C_HousingNeighborhood.GetNeighborhoodMapData
+
+Waypoint_DataProvider.RouteProviders = {
+    [env.Enum.RouteProvider.None] = { name = L["NONE"] }
+}
+
+function Waypoint_DataProvider.GetRouteProvider()
+    local provider = Waypoint_DataProvider.RouteProviders[Config.DBGlobal:GetVariable("NavigatorProvider")]
+    if not provider or not provider.GetDirection then return end
+    if Navigation_Shared.IsProviderAvailable(provider) then return provider end
+end
 
 local CachedNextWaypointInfo = {}
 local EL = CreateFrame("Frame")

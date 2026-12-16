@@ -2,21 +2,21 @@
     WaypointUI API Documentation
 
     `WaypointUIAPI.Navigation`
-        `IsUserNavigationTracked()`                                                                 -- Returns true if a user waypoint is currently being tracked
-        `IsUserNavigationFlagged(flag)`                                                             -- Returns true when the tracked user navigation has the given flag
-        `IsPathStepWaypointTracked()`                                                               -- Returns true if a path step waypoint is currently tracked
+        `IsUserNavigationTracked()`                                                                 -- Returns true when the game's supertracked waypoint matches the user destination
+        `IsUserNavigationFlagged(flag)`                                                             -- Returns true when the current destination's flags equal flag, even when untracked
+        `IsPathStepWaypointTracked()`                                                               -- Returns true when the game's supertracked waypoint matches the current route step
 
         `ClearDestination()`                                                                        -- Clears any active navigation (user waypoint or supertracked content)
-        `ClearUserNavigation(preserveWaypoint?, suppressAdvance?)`                                  -- Clears the current user-placed waypoint marker
+        `ClearUserNavigation(preserveWaypoint?, suppressAdvance?)`                                  -- Clears the destination. Set preserveWaypoint to keep the native pin and suppressAdvance to prevent automatic pin advancement
         `ClearPin(id)`                                                                              -- Removes the pin with the specified ID from storage
         `ClearAllPins()`                                                                            -- Removes all stored pins
 
-        `GetUserNavigation()`                                                                       -- Returns the current waypoint session info or nil
-        `GetPin(id)`                                                                                -- Returns the pin info for the specified pin ID or nil
-        `GetAllPins()`                                                                              -- Returns all stored session pins keyed by pin ID or nil
+        `GetUserNavigation()`                                                                       -- Returns the user destination with normalized x and y (0–1), or nil
+        `GetPin(id)`                                                                                -- Returns a stored pin with normalized x and y (0–1), or nil if unavailable
+        `GetAllPins()`                                                                              -- Returns stored pins keyed by ID, or nil if unavailable
 
-        `NewUserNavigation(options)`                                                                -- Creates and tracks a new user waypoint. options keys: name, mapID, x, y, flags, iconTexture, r, g, b, requestRecolor, iconType, suppressAudio, stripCoordinates
-        `NewPin(options)`                                                                           -- Creates and stores a new pin. options keys: id, name, mapID, x, y, flags, iconTexture, r, g, b, requestRecolor, iconType, stripCoordinates
+        `NewUserNavigation(options)`                                                                -- Creates a destination and returns its info or nil. Requires mapID, x and y (0–100). Optional keys include name, flags, iconTexture, r, g, b, requestRecolor, iconType, stripCoordinates, fromWUI, sourcePinID, superTracked, syncNativeWaypoint, suppressAudio and suppressPathfinding
+        `NewPin(options)`                                                                           -- Creates or replaces a stored pin when multiple pins are enabled. Returns the pin or nil. Requires id, mapID, x and y (0–100). Optional keys include name, flags, iconTexture, r, g, b, requestRecolor, iconType and stripCoordinates
 
     `WaypointUIAPI.OpenSettingsUI()`
 ]]
