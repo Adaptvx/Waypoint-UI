@@ -1,5 +1,4 @@
--- ♡ Contributors: ZamestoTV (Hubbotu)
--- Переводчик ZamestoTV
+-- ♡ Contributors: ZamestoTV
 
 if GetLocale() ~= "ruRU" then return end
 
@@ -28,11 +27,11 @@ L["MONOCHROME"] = "Монохромный"
 L["FARSTRIDERLIB"] = "FarstriderLib"
 L["MAPZEROTH"] = "Mapzeroth"
 L["PATHLAB"] = "PathLab"
-L["PATHLAB_BOARD_TRANSPORT"] = "Board transport"
-L["PATHLAB_FLY_TO"] = "Fly to %s"
-L["PATHLAB_RIDE_TO"] = "Ride to %s"
-L["PATHLAB_TAKE_THE_PORTAL"] = "Take the portal"
-L["PATHLAB_TAKE_THE_TRAM_TO"] = "Take the tram to %s"
+L["PATHLAB_BOARD_TRANSPORT"] = "Сесть на транспорт"
+L["PATHLAB_FLY_TO"] = "Лететь в: %s"
+L["PATHLAB_RIDE_TO"] = "Отправиться в: %s"
+L["PATHLAB_TAKE_THE_PORTAL"] = "Войти в портал"
+L["PATHLAB_TAKE_THE_TRAM_TO"] = "Сесть на поезд до: %s"
 
 -- Waypoint System
 L["WAYPOINTSYSTEM_PINPOINT_QUEST_COMPLETE"] = "Готов к сдаче"
@@ -88,10 +87,10 @@ L["CONFIG_WAYPOINTSYSTEM_PINPOINT_INFO_EXTENDED_DESCRIPTION"] = "Включит�
 L["CONFIG_WAYPOINTSYSTEM_PINPOINT_SHOWINQUESTBLOB"] = "Показать в зоне задания"
 L["CONFIG_WAYPOINTSYSTEM_PINPOINT_SHOWINQUESTAREA_DESCRIPTION"] = "Разрешить отображение точки привязки, внутри объекта по заданию. Этот параметр может привести к неточности позиционирования."
 L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR"] = "Навигатор"
-L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_TARGET"] = "Target"
-L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_TARGET_DESTINATION"] = "Destination"
-L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_TARGET_ROUTE"] = "Route"
-L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_PROVIDER_DESCRIPTION"] = "Supports Polestar and PathLab."
+L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_TARGET"] = "Цель"
+L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_TARGET_DESTINATION"] = "Пункт назначения"
+L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_TARGET_ROUTE"] = "Маршрут"
+L["CONFIG_WAYPOINTSYSTEM_NAVIGATOR_PROVIDER_DESCRIPTION"] = "Поддерживает Polestar и PathLab."
 
 L["CONFIG_MAP"] = "Карта"
 L["CONFIG_MAP_PINS"] = "Метки на карте"
@@ -107,11 +106,11 @@ L["CONFIG_MAP_PINS_AUTOTRACKCHATLINKPIN_DESCRIPTION"] = "Автоматичес�
 L["CONFIG_NAVIGATION"] = "Навигация"
 L["CONFIG_NAVIGATION_PATHFINDING"] = "Поиск пути"
 L["CONFIG_NAVIGATION_PATHFINDING_ENABLE"] = "Включить поиск пути"
-L["CONFIG_NAVIGATION_PATHFINDING_ENABLE_DESCRIPTION"] = "Uses the selected provider to calculate a route to your tracked destination. May cause performance and navigation issues."
+L["CONFIG_NAVIGATION_PATHFINDING_ENABLE_DESCRIPTION"] = "Использует выбранный источник для построения маршрута к отслеживаемому пункту назначения. Может вызывать проблемы с производительностью и навигацией."
 L["CONFIG_NAVIGATION_PATHFINDING_PROVIDER"] = "Источник"
-L["CONFIG_NAVIGATION_PATHFINDING_PROVIDER_DESCRIPTION"] = "Supports FarstriderLib, Mapzeroth and PathLab."
-L["CONFIG_NAVIGATION_PATHFINDING_NAVIGATOR_PROMPT"] = "Would you like the navigator to follow the route from %s?"
-L["CONFIG_NAVIGATION_PATHLAB_HIDE_STATUS"] = "Hide PathLab status"
+L["CONFIG_NAVIGATION_PATHFINDING_PROVIDER_DESCRIPTION"] = "Поддерживает FarstriderLib, Mapzeroth и PathLab."
+L["CONFIG_NAVIGATION_PATHFINDING_NAVIGATOR_PROMPT"] = "Хотите, чтобы навигатор следовал по маршруту от %s?"
+L["CONFIG_NAVIGATION_PATHLAB_HIDE_STATUS"] = "Скрыть статус PathLab"
 
 L["CONFIG_APPEARANCE"] = "Появление"
 L["CONFIG_APPEARANCE_CONTEXTICON"] = "Контекстная иконка"
@@ -201,10 +200,10 @@ L["CONFIG_EXTENSIONS_ZYGORSUPPORT_ENABLE_DESCRIPTION"] = "Отслеживает
 L["CONFIG_EXTENSIONS_ZYGORSUPPORT_AUTOREPLACEWAYPOINT"] = "Автозамена путевой точки"
 L["CONFIG_EXTENSIONS_ZYGORSUPPORT_AUTOREPLACEWAYPOINT_DESCRIPTION"] = "Автоматически заменяет текущую путевую точку на новую точку из Zygor."
 L["CONFIG_EXTENSIONS_POLESTARSUPPORT"] = "Polestar"
-L["CONFIG_EXTENSIONS_POLESTARSUPPORT_ENABLE"] = "Track Polestar Waypoints"
-L["CONFIG_EXTENSIONS_POLESTARSUPPORT_ENABLE_DESCRIPTION"] = "Tracks Polestar's active arrow destination. Requires Polestar's arrow to be enabled."
-L["CONFIG_EXTENSIONS_POLESTARSUPPORT_AUTOREPLACEWAYPOINT"] = "Auto-Replace Waypoint"
-L["CONFIG_EXTENSIONS_POLESTARSUPPORT_AUTOREPLACEWAYPOINT_DESCRIPTION"] = "Automatically replaces the active waypoint with the incoming Polestar waypoint."
+L["CONFIG_EXTENSIONS_POLESTARSUPPORT_ENABLE"] = "Отслеживать путевые точки Polestar"
+L["CONFIG_EXTENSIONS_POLESTARSUPPORT_ENABLE_DESCRIPTION"] = "Отслеживает активный пункт назначения стрелки Polestar. Требует включения стрелки в настройках Polestar."
+L["CONFIG_EXTENSIONS_POLESTARSUPPORT_AUTOREPLACEWAYPOINT"] = "Автозамена путевой точки"
+L["CONFIG_EXTENSIONS_POLESTARSUPPORT_AUTOREPLACEWAYPOINT_DESCRIPTION"] = "Автоматически заменяет текущую путевую точку на новую точку из Polestar."
 L["CONFIG_EXTENSIONS_DUGISSUPPORT"] = "Поддержка Dugi Questing Essential"
 L["CONFIG_EXTENSIONS_DUGISSUPPORT_ENABLE"] = "Отслеживать метки Dugi"
 L["CONFIG_EXTENSIONS_DUGISSUPPORT_ENABLE_DESCRIPTION"] = "Включает поддержку отслеживания путевых точек аддона Dugi Questing Essential через Waypoint UI."
@@ -275,6 +274,6 @@ L["TOMTOM_REPLACEPROMPT"] = "Хотите ли вы заменить текущ�
 L["MAPZEROTH_REPLACEPROMPT"] = "Хотите ли вы заменить текущую путевую точку на шаг Mapzeroth \"%s\"?"
 L["RESTEDXP_REPLACEPROMPT"] = "Хотите ли вы заменить текущую путевую точку на путевую точку RestedXP \"%s\"?"
 L["ZYGOR_REPLACEPROMPT"] = "Хотите ли вы заменить текущую путевую точку на путевую точку Zygor \"%s\"?"
-L["POLESTAR_REPLACEPROMPT"] = "Do you want to replace your current waypoint with the Polestar waypoint \"%s\"?"
+L["POLESTAR_REPLACEPROMPT"] = "Хотите ли вы заменить текущую путевую точку на путевую точку Polestar \"%s\"?"
 L["DUGISGUIDEVIEWERZ_REPLACEPROMPT"] = "Хотите ли вы заменить текущую путевую точку на путевую точку Dugi \"%s\"?"
 L["APR_REPLACEPROMPT"] = "Хотите ли вы заменить текущую путевую точку на путевую точку APR \"%s\"?"
